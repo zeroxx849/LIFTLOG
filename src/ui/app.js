@@ -12,9 +12,36 @@ const $ = (selector) => document.querySelector(selector);
 const app = $("#app");
 const store = createBrowserStore();
 const plans = {
-  Push: ["Incline dumbbell press", "Overhead press", "Lateral raise", "Triceps pushdown"],
-  Pull: ["Pulldown", "Seated row", "Face pull", "Biceps curl"],
-  Legs: ["Squat or leg press", "Romanian deadlift", "Calf raise", "Split squat"]
+  "Chest + Triceps": [
+    { name: "Incline dumbbell press", sets: 2, reps: "8–12", restSeconds: 120 },
+    { name: "Machine chest press", sets: 2, reps: "8–12", restSeconds: 120 },
+    { name: "Cable chest fly", sets: 2, reps: "10–15", restSeconds: 90 },
+    { name: "Rope triceps pushdown", sets: 2, reps: "10–15", restSeconds: 90 },
+    { name: "Overhead cable triceps extension", sets: 2, reps: "10–15", restSeconds: 90 }
+  ],
+  "Back + Biceps": [
+    { name: "Neutral-grip lat pulldown", sets: 2, reps: "8–12", restSeconds: 120 },
+    { name: "Chest-supported row", sets: 2, reps: "8–12", restSeconds: 120 },
+    { name: "Incline dumbbell curl", sets: 2, reps: "10–15", restSeconds: 90 },
+    { name: "Rope hammer curl", sets: 2, reps: "10–15", restSeconds: 90 }
+  ],
+  "Quadriceps + Calves": [
+    { name: "Smith machine squat", sets: 2, reps: "8–12", restSeconds: 150 },
+    { name: "Leg extension", sets: 2, reps: "10–15", restSeconds: 90 },
+    { name: "Standing calf raise", sets: 2, reps: "10–15", restSeconds: 90 },
+    { name: "Seated calf raise", sets: 2, reps: "10–15", restSeconds: 90 }
+  ],
+  "Shoulders": [
+    { name: "Seated dumbbell shoulder press", sets: 2, reps: "8–12", restSeconds: 120 },
+    { name: "Cable lateral raise", sets: 2, reps: "10–15", restSeconds: 90 },
+    { name: "Reverse pec deck", sets: 2, reps: "10–15", restSeconds: 90 }
+  ],
+  "Hamstrings + Glutes + Core": [
+    { name: "Romanian deadlift", sets: 2, reps: "8–12", restSeconds: 150 },
+    { name: "Seated leg curl", sets: 2, reps: "10–15", restSeconds: 90 },
+    { name: "Dumbbell glute bridge", sets: 2, reps: "10–15", restSeconds: 90 },
+    { name: "Forearm plank", sets: 2, reps: "15–30 sec", restSeconds: 60 }
+  ]
 };
 let data = null;
 let page = "workout";
@@ -34,14 +61,13 @@ function previousExercise(name) {
   return data.workouts.find((workout) => workout.exercises?.[name])?.exercises[name] ?? null;
 }
 
-function startSession(type = "Push") {
-  const exercises = plans[type].map((name) => {
-    const previous = previousExercise(name);
-    return {
-      name,
-      sets: previous?.sets ?? 3
-    };
-  });
+function startSession(type = "Chest + Triceps") {
+  const exercises = plans[type].map((item) => ({
+    name: item.name,
+    sets: item.sets,
+    repRange: item.reps,
+    restSeconds: item.restSeconds
+  }));
   session = createWorkoutSession({ type, energy: "Average", exercises });
 }
 
@@ -73,10 +99,11 @@ function renderExercise(exercise, index) {
   const lastLine = previous
     ? `Last: ${previous.sets.map((set) => set.weight + " kg × " + set.reps).join(" · ")}`
     : "No previous entry yet";
+  const targetLine = `Target: ${exercise.repRange ?? "controlled reps"} · Rest: ${Math.floor((exercise.restSeconds ?? 90) / 60)}:${String((exercise.restSeconds ?? 90) % 60).padStart(2, "0")}`;
   return `
     <article class="exercise" data-exercise-index="${index}">
       <div class="exercise-head">
-        <div><div class="exercise-name">${escapeHtml(exercise.name)}</div><div class="exercise-hint">${escapeHtml(lastLine)}</div></div>
+        <div><div class="exercise-name">${escapeHtml(exercise.name)}</div><div class="exercise-hint">${escapeHtml(targetLine)}</div><div class="exercise-hint">${escapeHtml(lastLine)}</div></div>
         <span class="pill">${exercise.sets.length} SETS</span>
       </div>
       <label class="field-label">LOAD (KG) · REPS · SET TYPE</label>
@@ -102,7 +129,7 @@ function renderWorkout() {
       <section class="stack">
         <div class="panel">
           <h2>Session</h2>
-          <div class="segmented">${["Push", "Pull", "Legs"].map((type) => `<button type="button" data-action="session-type" data-value="${type}" aria-pressed="${session.type === type}">${type}</button>`).join("")}</div>
+          <div class="segmented">${Object.keys(plans).map((type) => `<button type="button" data-action="session-type" data-value="${type}" aria-pressed="${session.type === type}">${type}</button>`).join("")}</div>
           <label class="field-label">ENERGY TODAY</label>
           <div class="segmented">${["Good", "Average", "Low"].map((energy) => `<button type="button" data-action="session-energy" data-value="${energy}" aria-pressed="${session.energy === energy}">${energy}</button>`).join("")}</div>
           <p class="exercise-hint">Choose a manageable session for the day. You can change this without losing your set entries.</p>
@@ -202,8 +229,8 @@ function downloadBackup() {
   URL.revokeObjectURL(url);
 }
 
-function startTimer() {
-  restTimer = startRestTimer(createRestTimer(data.preferences.restSeconds));
+function startTimer(durationSeconds = data.preferences.restSeconds) {
+  restTimer = startRestTimer(createRestTimer(durationSeconds));
   $("#rest-bar").hidden = false;
   $("#rest-pause").textContent = "Pause";
   clearInterval(restInterval);
@@ -247,7 +274,7 @@ document.addEventListener("click", (event) => {
         try {
           const index = Number(setRow.dataset.setIndex);
           session = setSetCompleted(session, exercise.name, index, !exercise.sets[index].completed);
-          if (session.exercises[Number(card.dataset.exerciseIndex)].sets[index].completed) startTimer();
+          if (session.exercises[Number(card.dataset.exerciseIndex)].sets[index].completed) startTimer(exercise.restSeconds ?? data.preferences.restSeconds);
         } catch (error) {
           setNotice(error.message, true);
           return;
@@ -270,7 +297,7 @@ document.addEventListener("click", (event) => {
   if (event.target.id === "rest-skip") {
     clearInterval(restInterval);
     $("#rest-bar").hidden = true;
-    restTimer = createRestTimer(data.preferences.restSeconds);
+    restTimer = createRestTimer(restTimer.durationSeconds);
   }
   if (event.target.id === "rest-pause") {
     if (restTimer.status === "running") {
