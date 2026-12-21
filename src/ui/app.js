@@ -39,9 +39,7 @@ function startSession(type = "Push") {
     const previous = previousExercise(name);
     return {
       name,
-      weight: previous?.sets?.at(-1)?.weight ?? 0,
-      sets: previous?.sets?.length ?? 3,
-      reps: previous?.sets?.map((set) => set.reps) ?? []
+      sets: previous?.sets ?? 3
     };
   });
   session = createWorkoutSession({ type, energy: "Average", exercises });
