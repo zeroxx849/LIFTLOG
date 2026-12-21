@@ -1,7 +1,7 @@
 import { createBrowserStore } from "../storage/browser-store.js";
 import {
-  createWorkoutSession, updateSessionDetails, addExercise, updateExerciseWeight,
-  updateSetReps, setSetCompleted, addSet, removeSet, buildWorkoutRecord
+  createWorkoutSession, updateSessionDetails, addExercise, updateSetWeight,
+  updateSetReps, updateSetType, setSetCompleted, addSet, removeSet, buildWorkoutRecord
 } from "../features/workouts/session.js";
 import {
   createRestTimer, startRestTimer, pauseRestTimer, addRestTime, getRestTimeRemaining
@@ -39,9 +39,9 @@ function startSession(type = "Push") {
     const previous = previousExercise(name);
     return {
       name,
-      weight: previous?.weight ?? 0,
-      sets: previous?.reps?.length ?? 3,
-      reps: previous?.reps ?? []
+      weight: previous?.sets?.at(-1)?.weight ?? 0,
+      sets: previous?.sets?.length ?? 3,
+      reps: previous?.sets?.map((set) => set.reps) ?? []
     };
   });
   session = createWorkoutSession({ type, energy: "Average", exercises });
@@ -73,7 +73,7 @@ function weeklyActivity() {
 function renderExercise(exercise, index) {
   const previous = previousExercise(exercise.name);
   const lastLine = previous
-    ? `Last: ${previous.weight} kg · ${previous.reps.join(" / ")} reps`
+    ? `Last: ${previous.sets.map((set) => set.weight + " kg × " + set.reps).join(" · ")}`
     : "No previous entry yet";
   return `
     <article class="exercise" data-exercise-index="${index}">
@@ -81,12 +81,13 @@ function renderExercise(exercise, index) {
         <div><div class="exercise-name">${escapeHtml(exercise.name)}</div><div class="exercise-hint">${escapeHtml(lastLine)}</div></div>
         <span class="pill">${exercise.sets.length} SETS</span>
       </div>
-      <label class="field-label">LOAD (KG)</label>
-      <div class="weight-row"><input class="input weight-input" type="number" min="0" step="0.5" inputmode="decimal" value="${exercise.weight}" aria-label="Weight for ${escapeHtml(exercise.name)}"></div>
+      <label class="field-label">LOAD (KG) · REPS · SET TYPE</label>
       ${exercise.sets.map((set, setIndex) => `
         <div class="set-row" data-set-index="${setIndex}">
           <label>SET ${setIndex + 1}</label>
+          <input class="input weight-input" type="number" min="0" step="0.5" inputmode="decimal" value="${set.weight}" aria-label="Weight for set ${setIndex + 1}">
           <input class="input reps-input" type="number" min="0" step="1" inputmode="numeric" placeholder="Reps" value="${set.reps ?? ""}" aria-label="Reps for set ${setIndex + 1}">
+          <select class="input set-type-input" aria-label="Set type for set ${setIndex + 1}"><option value="working" ${set.type==="working"?"selected":""}>Work</option><option value="warmup" ${set.type==="warmup"?"selected":""}>Warm-up</option><option value="drop" ${set.type==="drop"?"selected":""}>Drop</option><option value="failure" ${set.type==="failure"?"selected":""}>Failure</option></select>
           <button class="set-done" type="button" data-action="toggle-set" aria-label="Mark set ${setIndex + 1} complete" aria-pressed="${set.completed}">${set.completed ? "✓" : "○"}</button>
           <button class="set-done" type="button" data-action="remove-set" aria-label="Remove set ${setIndex + 1}" ${exercise.sets.length <= 1 ? "disabled" : ""}>−</button>
         </div>
@@ -138,11 +139,10 @@ function renderProgress() {
     const latest = entries[0].exercises[name];
     const best = entries.reduce((record, workout) => {
       const exercise = workout.exercises[name];
-      const topReps = Math.max(...exercise.reps);
-      const estimate = exercise.weight > 0 && topReps <= 10 ? exercise.weight * (1 + topReps / 30) : null;
+      const estimate = exercise.sets.reduce((best, set) => set.reps <= 10 && set.weight > 0 ? Math.max(best, set.weight * (1 + set.reps / 30)) : best, 0) || null;
       return estimate !== null && (!record || estimate > record.estimate) ? { estimate, date: workout.performedAt } : record;
     }, null);
-    return `<div class="history-item"><div class="row-between"><strong>${escapeHtml(name)}</strong><span class="pill">${latest.weight} KG</span></div><p>Latest: ${latest.reps.join(" / ")} reps · ${entries.length} logged sessions</p><p>${best ? `Best estimated 1RM: ${best.estimate.toFixed(1)} kg` : "Not enough suitable data for an estimate"}</p></div>`;
+    return `<div class="history-item"><div class="row-between"><strong>${escapeHtml(name)}</strong><span class="pill">${latest.sets.at(-1).weight} KG</span></div><p>Latest: ${latest.sets.map(set => set.weight + " kg × " + set.reps).join(" · ")} · ${entries.length} logged sessions</p><p>${best ? `Best estimated 1RM: ${best.estimate.toFixed(1)} kg` : "Not enough suitable data for an estimate"}</p></div>`;
   }).join("");
   return `
     <div class="page-head"><div><div class="eyebrow">THE LONG GAME</div><h1>Progress<span style="color:var(--accent)">.</span></h1><p>Useful trends, with estimates clearly labelled.</p></div></div>
@@ -295,8 +295,12 @@ document.addEventListener("input", (event) => {
   if (card) {
     const exercise = session.exercises[Number(card.dataset.exerciseIndex)];
     if (event.target.classList.contains("weight-input")) {
-      const weight = Number(event.target.value);
-      if (Number.isFinite(weight) && weight >= 0) session = updateExerciseWeight(session, exercise.name, weight);
+      const weight = Number(event.target.value), row = event.target.closest("[data-set-index]");
+      if (Number.isFinite(weight) && weight >= 0) session = updateSetWeight(session, exercise.name, Number(row.dataset.setIndex), weight);
+    }
+    if (event.target.classList.contains("set-type-input")) {
+      const row = event.target.closest("[data-set-index]");
+      session = updateSetType(session, exercise.name, Number(row.dataset.setIndex), event.target.value);
     }
     if (event.target.classList.contains("reps-input")) {
       const row = event.target.closest("[data-set-index]");
