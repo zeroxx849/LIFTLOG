@@ -14,7 +14,7 @@ export function validateStore(value){
  if(!isRecord(w.exercises)||!Object.keys(w.exercises).length){errors.push(p+" must contain at least one exercise.");return;}
  for(const [name,ex] of Object.entries(w.exercises)){if(!name.trim()||!isRecord(ex)||!Array.isArray(ex.sets)||!ex.sets.length){errors.push(p+" contains invalid exercise "+name+".");continue;}
  if(typeof ex.notes!=="string")errors.push(p+": "+name+" notes must be text.");ex.sets.forEach((s,j)=>{if(!isRecord(s)||!Number.isFinite(s.weight)||s.weight<0||!Number.isInteger(s.reps)||s.reps<1||!SET_TYPES.has(s.type))errors.push(p+": "+name+" set "+(j+1)+" is invalid.");});}
- }} 
+ });}
  if(!Array.isArray(value.bodyweightEntries))errors.push("Body-weight entries must be an array.");else value.bodyweightEntries.forEach((e,i)=>{if(!isRecord(e)||!isTimestamp(e.recordedAt)||!Number.isFinite(e.kilograms)||e.kilograms<=0)errors.push("Body-weight entry "+(i+1)+" is invalid.");});
  return{valid:errors.length===0,errors};
 }
