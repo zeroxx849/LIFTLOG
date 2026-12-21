@@ -118,3 +118,11 @@ The approved personal five-session programme is centralized in `src/features/wor
 ## Phase 2 — Progress and analytics (implemented)
 
 The progress dashboard and calculation layer are implemented. See [PROGRESS_ANALYTICS.md](./PROGRESS_ANALYTICS.md) for metric definitions, caveats, and verification. Coverage includes exercise history and records, estimated strength trends, weekly/monthly volume, period comparisons, monthly consistency, and primary-target muscle-group activity. Automated domain tests and temporary browser checks passed. The remaining work is to continue with the next roadmap phase; this does not imply production release readiness.
+
+## Phase 1 audit closeout — 2026-12-21
+
+The foundation audit is formally complete as a discovery and prioritisation milestone. See [FOUNDATION_AUDIT.md](./FOUNDATION_AUDIT.md) for the current audited HEAD, verification snapshot, resolved and open findings, and remediation order.
+
+This closeout does not certify release readiness. Open items include migration/restore edge cases, previous-session ordering for imported data, durable workout drafts, repeatable browser tests in CI, PWA/offline routing for the preview, and remaining UI/support-policy work. These remain tracked for later implementation phases.
+
+Phase 2 — Progress and analytics — is implemented and verified separately. The next implementation milestone is Phase 3 — Workout Experience. The development branch remains isolated; no merge, production deployment, or root-app cutover is authorised by this documentation update.
