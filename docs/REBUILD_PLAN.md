@@ -109,3 +109,7 @@ The rebuild preview now offers the user's five focused sessions:
 - Saturday: Recovery
 
 Each planned exercise includes a starting set count, target repetition range, and individual rest duration. Rest starts after a completed non-final set; the final set does not trigger an unnecessary timer. Users can still add/remove sets and log actual completed performance. This is a user-specific starting template, not an automatic prescription to train through fatigue.
+
+## Workout programme module
+
+The approved personal five-session programme is centralized in `src/features/workouts/program.js`. It defines each training day, exercise, starting set count, repetition target, and per-exercise rest duration. The UI consumes this single source of truth, and `test/workout-program.test.js` checks the schedule, timer settings, exercise exclusions, and previous-performance seeding.
