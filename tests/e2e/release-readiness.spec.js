@@ -166,3 +166,17 @@ test("primary navigation identifies the current page and supports keyboard activ
   await expect(page.getByRole("heading", { name: /History/ })).toBeVisible();
   await expect(history).toHaveAttribute("aria-current", "page");
 });
+
+test("keyboard focus remains visible on links and exercise selectors", async ({ page }) => {
+  await page.goto("/preview/");
+  await page.keyboard.press("Tab");
+  const brand = page.locator(".brand");
+  await expect(brand).toBeFocused();
+  const linkOutline = await brand.evaluate((element) => getComputedStyle(element).outlineStyle);
+  expect(linkOutline).not.toBe("none");
+
+  const selector = page.locator(".substitute-select").first();
+  await selector.focus();
+  const selectOutline = await selector.evaluate((element) => getComputedStyle(element).outlineStyle);
+  expect(selectOutline).not.toBe("none");
+});
