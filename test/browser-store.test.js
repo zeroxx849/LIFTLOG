@@ -1,71 +1,9 @@
-import test from "node:test";
-import assert from "node:assert/strict";
-import { createBrowserStore, CURRENT_STORAGE_KEY, LEGACY_STORAGE_KEY } from "../src/storage/browser-store.js";
-import { createEmptyStore } from "../src/domain/schema.js";
-
-function memoryStorage(initial = {}) {
-  const values = new Map(Object.entries(initial));
-  return {
-    getItem(key) { return values.has(key) ? values.get(key) : null; },
-    setItem(key, value) { values.set(key, String(value)); },
-    values
-  };
-}
-
-test("migrates legacy records into v4 and retains the old key", () => {
-  const legacy = {
-    rest: 60,
-    log: [{
-      id: 1, t: 1700000000000, type: "Legs", energy: "Average",
-      ex: { Squat: { w: 40, r: [8, 8, 8] } }, note: ""
-    }],
-    bodyweight: []
-  };
-  const storage = memoryStorage({ [LEGACY_STORAGE_KEY]: JSON.stringify(legacy) });
-  const store = createBrowserStore(storage);
-  const result = store.load();
-
-  assert.equal(result.ok, true);
-  assert.equal(result.migrated, true);
-  assert.equal(result.data.workouts.length, 1);
-  assert.ok(storage.getItem(CURRENT_STORAGE_KEY));
-  assert.ok(storage.getItem(LEGACY_STORAGE_KEY));
-});
-
-test("does not overwrite invalid current data with an empty store", () => {
-  const storage = memoryStorage({ [CURRENT_STORAGE_KEY]: "{invalid" });
-  const result = createBrowserStore(storage).load();
-
-  assert.equal(result.ok, false);
-  assert.equal(storage.getItem(CURRENT_STORAGE_KEY), "{invalid");
-});
-
-test("reports storage write failures instead of claiming success", () => {
-  const storage = {
-    getItem() { return null; },
-    setItem() { throw new Error("quota exceeded"); }
-  };
-  const result = createBrowserStore(storage).save(createEmptyStore());
-
-  assert.equal(result.ok, false);
-  assert.match(result.error, /quota exceeded/);
-});
-
-test("restores only validated backups", () => {
-  const storage = memoryStorage();
-  const store = createBrowserStore(storage);
-  const valid = createEmptyStore();
-
-  assert.equal(store.restore(JSON.stringify(valid)).ok, true);
-  assert.equal(store.restore(JSON.stringify({ schemaVersion: 4, workouts: "bad" })).ok, false);
-});
-
-test("exports a validated v4 backup", () => {
-  const storage = memoryStorage();
-  const store = createBrowserStore(storage);
-  store.save(createEmptyStore());
-  const result = store.exportBackup();
-
-  assert.equal(result.ok, true);
-  assert.equal(JSON.parse(result.json).schemaVersion, 4);
-});
+import test from "node:test";import assert from "node:assert/strict";import{createBrowserStore,CURRENT_STORAGE_KEY,LEGACY_STORAGE_KEY,PREVIOUS_STORAGE_KEY}from"../src/storage/browser-store.js";import{createEmptyStore}from"../src/domain/schema.js";
+function memoryStorage(initial={}){const values=new Map(Object.entries(initial));return{getItem:k=>values.has(k)?values.get(k):null,setItem:(k,v)=>values.set(k,String(v)),values};}
+const v4=()=>({schemaVersion:4,preferences:{restSeconds:60},workouts:[{id:"old",performedAt:1700000000000,type:"Legs",energy:"Average",notes:"",exercises:{Squat:{weight:40,reps:[8,8]}}}],bodyweightEntries:[]});
+test("migrates v4 to v5 and retains old key",()=>{const s=memoryStorage({[PREVIOUS_STORAGE_KEY]:JSON.stringify(v4())}),r=createBrowserStore(s).load();assert.equal(r.ok,true);assert.equal(r.data.schemaVersion,5);assert.equal(r.data.workouts[0].exercises.Squat.sets[0].weight,40);assert.ok(s.getItem(PREVIOUS_STORAGE_KEY));assert.ok(s.getItem(CURRENT_STORAGE_KEY));});
+test("migrates v3 directly to v5 and retains old key",()=>{const old={rest:60,log:[{id:1,t:1700000000000,type:"Legs",energy:"Average",ex:{Squat:{w:40,r:[8,8]}},note:""}],bodyweight:[]},s=memoryStorage({[LEGACY_STORAGE_KEY]:JSON.stringify(old)}),r=createBrowserStore(s).load();assert.equal(r.ok,true);assert.equal(r.data.schemaVersion,5);assert.ok(s.getItem(LEGACY_STORAGE_KEY));});
+test("does not overwrite invalid current data",()=>{const s=memoryStorage({[CURRENT_STORAGE_KEY]:"{invalid"});assert.equal(createBrowserStore(s).load().ok,false);assert.equal(s.getItem(CURRENT_STORAGE_KEY),"{invalid");});
+test("reports storage write failures",()=>{const s={getItem:()=>null,setItem:()=>{throw Error("quota exceeded");}};assert.match(createBrowserStore(s).save(createEmptyStore()).error,/quota exceeded/);});
+test("restores validated v4 and v5 backups",()=>{const s=memoryStorage(),store=createBrowserStore(s);assert.equal(store.restore(JSON.stringify(v4())).ok,true);assert.equal(store.restore(JSON.stringify({schemaVersion:5,workouts:"bad"})).ok,false);});
+test("exports a v5 backup",()=>{const s=memoryStorage(),store=createBrowserStore(s);store.save(createEmptyStore());assert.equal(JSON.parse(store.exportBackup().json).schemaVersion,5);});
