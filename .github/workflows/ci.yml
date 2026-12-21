@@ -21,7 +21,7 @@ jobs:
       - run: npm ci
       - run: find src preview -name '*.js' -print0 | xargs -0 -n1 node --check && node --check playwright.config.js
       - run: npm test
-      - name: Install Chromium for browser tests
-        run: npx playwright install --with-deps chromium
-      - name: Run browser-level release checks
+      - name: Install Chromium, Firefox, and WebKit
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Run cross-browser and mobile browser checks
         run: npm run test:e2e
