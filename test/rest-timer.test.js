@@ -17,7 +17,7 @@ test("adding time works while running and paused", () => {
   const extended = addRestTime(running, 15);
   assert.equal(getRestTimeRemaining(extended, 1000), 75);
   const paused = addRestTime(pauseRestTimer(running, 11000), 15);
-  assert.equal(paused.remainingSeconds, 64);
+  assert.equal(paused.remainingSeconds, 65);
 });
 
 test("expired timers report zero and complete", () => {
