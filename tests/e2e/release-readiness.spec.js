@@ -147,3 +147,22 @@ test("primary screens have no automated WCAG 2.1 A/AA violations", async ({ page
     expect(results.violations, name + " accessibility violations").toEqual([]);
   }
 });
+
+test("primary navigation identifies the current page and supports keyboard activation", async ({ page }) => {
+  await page.goto("/preview/");
+  const workout = page.locator('[data-page="workout"]');
+  const progress = page.locator('[data-page="progress"]');
+  const history = page.locator('[data-page="history"]');
+
+  await expect(workout).toHaveAttribute("aria-current", "page");
+  await progress.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: /Progress/ })).toBeVisible();
+  await expect(progress).toHaveAttribute("aria-current", "page");
+  await expect(workout).not.toHaveAttribute("aria-current");
+
+  await history.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: /History/ })).toBeVisible();
+  await expect(history).toHaveAttribute("aria-current", "page");
+});
