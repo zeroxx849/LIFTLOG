@@ -12,6 +12,12 @@
 @media(max-width:760px){.shell{padding:18px 14px 115px}.header{margin-bottom:22px}.layout{grid-template-columns:1fr}.pagehead{align-items:start;flex-direction:column}.statgrid{gap:7px}.stat{padding:11px}.stat strong{font-size:21px}.tabs{width:100%}.tab{flex:1;padding:10px 8px}.head-actions .secondary{padding:9px 10px;font-size:12px}}
 @media(min-width:761px){.sticky{position:sticky;top:16px}}
 </style>
+
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LIFTLOG">
+<meta name="theme-color" content="#0c0f15">
 </head>
 <body>
 <div class="shell">
@@ -60,6 +66,10 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{page=b.dataset
 $('#exportBtn').onclick=exportData;$('#themeBtn').onclick=()=>{document.body.classList.toggle('light');if(document.body.classList.contains('light')){document.documentElement.style.setProperty('--bg','#eef1f6');document.documentElement.style.setProperty('--panel','#fff');document.documentElement.style.setProperty('--panel2','#e8edf5');document.documentElement.style.setProperty('--line','#d4dce8');document.documentElement.style.setProperty('--text','#172033');document.documentElement.style.setProperty('--muted','#647087');}else location.reload();};
 load();type=nextType();render();
 })();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('Offline support unavailable:', err))); }
 </script>
 </body>
 </html>
