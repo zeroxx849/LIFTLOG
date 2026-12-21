@@ -96,3 +96,16 @@ The v4 schema, legacy migration, validated browser storage, workout-session stat
 - No account system or cloud sync until the local data model and offline behavior are dependable.
 - No AI-generated workout prescriptions as a substitute for user judgment or qualified coaching.
 - No destructive rewrite of the existing `main` branch.
+
+## Personalized training plan (preview implementation)
+
+The rebuild preview now offers the user's five focused sessions:
+- Sunday: Chest + Triceps
+- Monday: Back + Biceps
+- Tuesday: Quadriceps + Calves
+- Wednesday: Recovery
+- Thursday: Shoulders
+- Friday: Hamstrings + Glutes + Core
+- Saturday: Recovery
+
+Each planned exercise includes a starting set count, target repetition range, and individual rest duration. Rest starts after a completed non-final set; the final set does not trigger an unnecessary timer. Users can still add/remove sets and log actual completed performance. This is a user-specific starting template, not an automatic prescription to train through fatigue.
