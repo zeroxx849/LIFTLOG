@@ -1,5 +1,5 @@
 import { CURRENT_SCHEMA_VERSION } from "./schema.js";
-const WORKOUT_TYPES=new Set(["Push","Pull","Legs"]), ENERGY_LEVELS=new Set(["Good","Average","Low"]), SET_TYPES=new Set(["working","warmup","drop","failure"]);
+const WORKOUT_TYPES=new Set(["Push","Pull","Legs","Chest + Triceps","Back + Biceps","Quadriceps + Calves","Shoulders","Hamstrings + Glutes + Core"]), ENERGY_LEVELS=new Set(["Good","Average","Low"]), SET_TYPES=new Set(["working","warmup","drop","failure"]);
 const isRecord=v=>v!==null&&typeof v==="object"&&!Array.isArray(v), isTimestamp=v=>Number.isFinite(v)&&v>0;
 export function validateStore(value){
  const errors=[];
