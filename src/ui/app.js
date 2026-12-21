@@ -1,4 +1,5 @@
 import { createBrowserStore } from "../storage/browser-store.js";
+import { createWorkoutDraftStore } from "../storage/workout-draft-store.js";
 import {
   createWorkoutSession, updateSessionDetails, addExercise, updateSetWeight,
   updateSetReps, updateSetType, setSetCompleted, addSet, removeSet, buildWorkoutRecord
@@ -12,12 +13,14 @@ import { WORKOUT_PLAN, RECOVERY_DAYS, createPlannedExercises } from "../features
 const $ = (selector) => document.querySelector(selector);
 const app = $("#app");
 const store = createBrowserStore();
+const draftStore = createWorkoutDraftStore();
 let data = null;
 let page = "workout";
 let progressExercise = "";
 let progressRange = "weekly";
 let session = null;
 let sessionDrafts = {};
+let draftStatus = "Draft saved on this device.";
 let notice = "";
 let noticeIsError = false;
 let restTimer = createRestTimer(90);
@@ -30,10 +33,23 @@ function escapeHtml(value) {
 }
 
 function previousExercise(name) {
-  return data.workouts.find((workout) => workout.exercises?.[name])?.exercises[name] ?? null;
+  const latest = data.workouts.filter((workout) => workout.exercises?.[name])
+    .sort((a, b) => b.performedAt - a.performedAt)[0];
+  return latest?.exercises[name] ?? null;
 }
 
-function startSession(type = "Chest + Triceps") {
+function persistCurrentDraft() {
+  if (!session) return { ok: true };
+  sessionDrafts[session.type] = session;
+  const result = draftStore.save(session);
+  draftStatus = result.ok ? "Draft saved on this device." : "Draft could not be saved: " + result.error;
+  const status = $("#draft-status");
+  if (status) status.textContent = draftStatus;
+  return result;
+}
+
+function startSession(type = "Chest + Triceps", { fresh = false } = {}) {
+  if (!fresh && sessionDrafts[type]) { session = sessionDrafts[type]; return; }
   const previousByName = Object.fromEntries(
     Object.keys(data.workouts.reduce((names, workout) => {
       for (const name of Object.keys(workout.exercises ?? {})) names[name] = true;
@@ -108,7 +124,7 @@ function renderWorkout() {
           <p class="exercise-hint schedule-note">Selected session: <strong>${WORKOUT_PLAN[session.type].day}</strong> · ${session.type}</p>
           <label class="field-label">ENERGY TODAY</label>
           <div class="segmented">${["Good", "Average", "Low"].map((energy) => `<button type="button" data-action="session-energy" data-value="${energy}" aria-pressed="${session.energy === energy}">${energy}</button>`).join("")}</div>
-          <p class="exercise-hint">Choose a focused session. Unfinished drafts are kept when you switch between session types.</p>
+          <p class="exercise-hint">Choose a focused session. Unfinished sessions are saved on this device and can be resumed after reopening LIFTLOG.</p>
         </div>
         <div class="panel">
           <div class="row-between"><h2>Exercises</h2><span class="pill">${session.exercises.length} MOVEMENTS</span></div>
@@ -121,7 +137,11 @@ function renderWorkout() {
         <div class="panel">
           <h2>Session notes</h2>
           <textarea id="session-notes" class="input" rows="3" placeholder="Technique notes, equipment changes, or how the session felt…">${escapeHtml(session.notes)}</textarea>
-          <button class="button button-primary" id="save-workout" type="button" style="width:100%;margin-top:12px">Save completed workout</button>
+          <p class="exercise-hint" id="draft-status" role="status">${escapeHtml(draftStatus)}</p>
+          <div class="row-between" style="gap:10px;margin-top:10px">
+            <button class="button button-primary" id="save-workout" type="button" style="flex:1">Save completed workout</button>
+            <button class="button" type="button" data-action="discard-session">Discard draft</button>
+          </div>
           <p class="notice ${noticeIsError ? "error" : ""}" id="notice">${escapeHtml(notice)}</p>
         </div>
       </section>
@@ -186,7 +206,7 @@ function renderHistory() {
 }
 
 function render() {
-  if (session) sessionDrafts[session.type] = session;
+  if (session) persistCurrentDraft();
   document.querySelectorAll("[data-page]").forEach((button) => {
     button.classList.toggle("is-active", button.dataset.page === page);
   });
@@ -206,8 +226,13 @@ function saveWorkout() {
     return;
   }
   data = nextData;
-  startSession(session.type);
-  notice = "Workout saved. Only completed sets were added to your history.";
+  const completedType = session.type;
+  const clearedDraft = draftStore.remove(completedType);
+  delete sessionDrafts[completedType];
+  startSession(completedType, { fresh: true });
+  notice = clearedDraft.ok
+    ? "Workout saved. Only completed sets were added to your history."
+    : "Workout saved, but the old draft could not be cleared from this device. It will be ignored when you reopen LIFTLOG.";
   noticeIsError = false;
   render();
 }
@@ -241,7 +266,11 @@ function updateTimerDisplay() {
   if (remaining <= 0) {
     restTimer = pauseRestTimer(restTimer);
     clearInterval(restInterval);
-    $("#rest-bar").hidden = true;
+    $("#rest-bar").hidden = false;
+    $("#rest-pause").textContent = "Restart";
+    $("#rest-time").textContent = "Done";
+  } else {
+    $("#rest-pause").textContent = restTimer.status === "running" ? "Pause" : "Resume";
   }
 }
 
@@ -261,11 +290,19 @@ document.addEventListener("click", (event) => {
       progressRange = actionButton.dataset.value === "monthly" ? "monthly" : "weekly"; render();
     } else if (action === "select-progress-exercise") { progressExercise = actionButton.dataset.value; render();
     } else if (action === "session-type") {
-      sessionDrafts[session.type] = session;
-      const nextType = actionButton.dataset.value;
-      if (sessionDrafts[nextType]) session = sessionDrafts[nextType];
-      else startSession(nextType);
+      persistCurrentDraft();
+      startSession(actionButton.dataset.value);
       render();
+    } else if (action === "discard-session") {
+      if (confirm("Discard this unfinished workout? This cannot be undone.")) {
+        const discardedType = session.type;
+        draftStore.remove(discardedType);
+        delete sessionDrafts[discardedType];
+        startSession(discardedType, { fresh: true });
+        notice = "Unfinished workout discarded.";
+        noticeIsError = false;
+        render();
+      }
     } else if (action === "session-energy") {
       session = updateSessionDetails(session, { energy: actionButton.dataset.value });
       render();
@@ -310,11 +347,20 @@ document.addEventListener("click", (event) => {
     } else {
       restTimer = startRestTimer(restTimer);
       event.target.textContent = "Pause";
+      $("#rest-bar").hidden = false;
+      clearInterval(restInterval);
+      restInterval = setInterval(updateTimerDisplay, 250);
     }
     updateTimerDisplay();
   }
   if (event.target.id === "rest-add") {
     restTimer = addRestTime(restTimer, 15);
+    $("#rest-bar").hidden = false;
+    if (restTimer.status === "paused") $("#rest-pause").textContent = "Resume";
+    if (restTimer.status === "running") {
+      clearInterval(restInterval);
+      restInterval = setInterval(updateTimerDisplay, 250);
+    }
     updateTimerDisplay();
   }
 });
@@ -342,6 +388,7 @@ document.addEventListener("input", (event) => {
   if (event.target.id === "session-notes") {
     session = updateSessionDetails(session, { notes: event.target.value });
   }
+  if (card || event.target.id === "session-notes") persistCurrentDraft();
 });
 
 document.addEventListener("change", (event) => { if(event.target.id==="progress-exercise"){progressExercise=event.target.value;render();} });
@@ -365,6 +412,8 @@ $("#restore-file").addEventListener("change", async (event) => {
   const target = $("#restore-notice");
   if (result.ok) {
     data = result.data;
+    const restoredDrafts = draftStore.loadAll();
+    sessionDrafts = restoredDrafts.ok ? restoredDrafts.drafts : {};
     startSession();
     page = "workout";
     notice = "Backup restored.";
@@ -382,6 +431,15 @@ if (!loaded.ok) {
   app.innerHTML = `<div class="panel"><h2>Stored data needs attention</h2><p class="muted">${escapeHtml(loaded.error)}</p><p class="muted">LIFTLOG did not overwrite the existing data. Keep a copy of your browser data and investigate before restoring anything.</p></div>`;
 } else {
   data = loaded.data;
+  const savedDrafts = draftStore.loadAll();
+  sessionDrafts = savedDrafts.ok ? savedDrafts.drafts : {};
+  if (!savedDrafts.ok) draftStatus = savedDrafts.error + " A new draft will be created.";
+  for (const [type, draft] of Object.entries(sessionDrafts)) {
+    if (loaded.data.workouts.some((workout) => workout.id === draft.id)) {
+      delete sessionDrafts[type];
+      draftStore.remove(type);
+    }
+  }
   startSession();
   render();
 }

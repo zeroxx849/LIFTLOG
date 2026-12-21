@@ -29,3 +29,21 @@ test("expired timers report zero and complete", () => {
 test("rejects unreasonable timer durations", () => {
   assert.throws(() => createRestTimer(0), /between 1 and 3600/);
 });
+
+test("restarting a completed timer restores its original duration", () => {
+  const timer = startRestTimer(createRestTimer(30), 1000);
+  const complete = pauseRestTimer(timer, 32000);
+  assert.equal(complete.status, "complete");
+  const restarted = startRestTimer(complete, 40000);
+  assert.equal(restarted.status, "running");
+  assert.equal(getRestTimeRemaining(restarted, 40000), 30);
+});
+
+test("adding time after completion makes the timer resumable", () => {
+  const timer = startRestTimer(createRestTimer(10), 1000);
+  const complete = pauseRestTimer(timer, 12000);
+  const extended = addRestTime(complete, 15);
+  assert.equal(extended.status, "paused");
+  assert.equal(extended.remainingSeconds, 15);
+  assert.equal(getRestTimeRemaining(startRestTimer(extended, 20000), 20000), 15);
+});

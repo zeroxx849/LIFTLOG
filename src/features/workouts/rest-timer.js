@@ -7,11 +7,9 @@ export function createRestTimer(durationSeconds = 90) {
 
 export function startRestTimer(timer, now = Date.now()) {
   if (timer.status === "running") return timer;
-  return {
-    ...timer,
-    status: "running",
-    endsAt: now + timer.remainingSeconds * 1000
-  };
+  const remainingSeconds = timer.status === "complete" || timer.remainingSeconds <= 0
+    ? timer.durationSeconds : timer.remainingSeconds;
+  return { ...timer, remainingSeconds, status: "running", endsAt: now + remainingSeconds * 1000 };
 }
 
 export function pauseRestTimer(timer, now = Date.now()) {
