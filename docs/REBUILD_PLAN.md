@@ -61,7 +61,7 @@ Use native ES modules first. Add a build tool only when it solves a concrete nee
 - Keep export and restore available throughout the migration.
 - Add an explicit backup step before any destructive storage transition.
 
-The first implementation adds the v4 schema and a tested pure migration function. Wiring it into the application is a later step after storage behavior and rollback have been tested.
+The v4 schema, legacy migration, validated browser storage, workout-session state module, and rest-timer module are implemented on the rebuild branch. A separate preview app now exercises those modules without replacing the root app. The v4 data model still stores one weight per exercise and a flat reps array; a set-oriented schema upgrade is required before adding per-set load and set-type features.
 
 ## Existing product requirements to preserve
 
@@ -79,12 +79,13 @@ The first implementation adds the v4 schema and a tested pure migration function
 
 ## Delivery sequence
 
-1. **Foundation (current):** schema v4, legacy migration, tests, and rebuild documentation.
-2. **Domain and storage:** validation, reliable persistence, backup format, and migration-on-read.
-3. **Feature modules:** workouts, history, progress, and timer behavior.
-4. **New interface:** preserve LIFTLOG identity while making interactions accessible and mobile-first.
-5. **PWA and quality:** service worker versioning, offline behavior, automated checks, and migration testing.
-6. **Cutover:** switch the root app only after feature parity, tests, and a recoverable data migration are demonstrated.
+1. **Foundation (complete):** schema v4, legacy migration, tests, and rebuild documentation.
+2. **Domain and storage (complete for v4):** validation, reliable persistence, backup format, and migration-on-read.
+3. **Feature modules (implemented; UI integration in progress):** workout draft state, completed-set-only saving, and rest-timer behavior.
+4. **Preview interface (in progress):** a separate mobile-first workout, progress, and history experience is available under `preview/`; it is not the production entry point.
+5. **Schema evolution:** design and test a set-oriented schema migration before adding per-set loads, warm-up/drop/failure set types, and exercise-level notes.
+6. **PWA and quality:** service worker versioning, offline behavior, browser-level interaction tests, and migration testing.
+7. **Cutover:** switch the root app only after feature parity, tests, and a recoverable data migration are demonstrated.
 
 ## Initial non-goals
 
