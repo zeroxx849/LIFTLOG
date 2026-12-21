@@ -1,0 +1,93 @@
+# LIFTLOG structured rebuild
+
+## Working strategy
+
+The rebuild is developed on `rebuild/v1-foundation`. The existing `main` branch remains the stable reference until the replacement application has feature parity and passes its checks.
+
+The current application is a single-page HTML/CSS/JavaScript PWA. Its original localStorage key is `liftlog-v3`, with this shape:
+
+- `log[]`: workouts with `id`, `t`, `type`, `energy`, `ex`, and `note`
+- `ex[name]`: `w` (kilograms) and `r[]` (repetitions)
+- `bodyweight[]`: entries with `t` and `kg`
+- `rest`: rest timer duration in seconds
+
+## Target architecture
+
+Keep the first rebuild dependency-light and browser-native. Organize the application by responsibility:
+
+- `src/domain/`: canonical data schema, validation, migration, and training calculations
+- `src/storage/`: persistence adapters and backup/restore
+- `src/features/workouts/`: workout session state and logging
+- `src/features/progress/`: training trends and summaries
+- `src/features/history/`: session history and record management
+- `src/ui/`: rendering, components, and event wiring
+- `test/`: automated domain and migration tests
+
+Use native ES modules first. Add a build tool only when it solves a concrete need; avoid adding framework and dependency overhead before the domain model is stable.
+
+## Canonical data model v4
+
+```js
+{
+  schemaVersion: 4,
+  preferences: { restSeconds: 90 },
+  workouts: [{
+    id: "stable-id",
+    performedAt: 1700000000000,
+    type: "Push",
+    energy: "Good",
+    exercises: {
+      "Incline dumbbell press": {
+        weight: 20,
+        reps: [8, 8, 7]
+      }
+    },
+    notes: "Controlled reps"
+  }],
+  bodyweightEntries: [{
+    recordedAt: 1700000000000,
+    kilograms: 65.4
+  }]
+}
+```
+
+## Migration and data safety
+
+- Never overwrite the old `liftlog-v3` value during the initial migration.
+- Convert old workout and body-weight entries into the v4 model.
+- Keep valid records and report invalid records rather than silently discarding the whole history.
+- Validate restored backups before writing them.
+- Make persistence writes report success or failure before showing a saved state.
+- Keep export and restore available throughout the migration.
+- Add an explicit backup step before any destructive storage transition.
+
+The first implementation adds the v4 schema and a tested pure migration function. Wiring it into the application is a later step after storage behavior and rollback have been tested.
+
+## Existing product requirements to preserve
+
+- Push, Pull, and Legs workout selection
+- Good, Average, and Low energy session options
+- Configurable rest timer and set completion
+- Exercise weight, sets, and repetitions
+- Previous-session context and personal best context
+- Session notes
+- Weekly consistency and training volume summaries
+- Estimated strength trend charts with clear caveats
+- Optional body-weight history
+- Workout history, deletion, JSON export, and restore
+- Responsive installable PWA and offline shell
+
+## Delivery sequence
+
+1. **Foundation (current):** schema v4, legacy migration, tests, and rebuild documentation.
+2. **Domain and storage:** validation, reliable persistence, backup format, and migration-on-read.
+3. **Feature modules:** workouts, history, progress, and timer behavior.
+4. **New interface:** preserve LIFTLOG identity while making interactions accessible and mobile-first.
+5. **PWA and quality:** service worker versioning, offline behavior, automated checks, and migration testing.
+6. **Cutover:** switch the root app only after feature parity, tests, and a recoverable data migration are demonstrated.
+
+## Initial non-goals
+
+- No account system or cloud sync until the local data model and offline behavior are dependable.
+- No AI-generated workout prescriptions as a substitute for user judgment or qualified coaching.
+- No destructive rewrite of the existing `main` branch.
