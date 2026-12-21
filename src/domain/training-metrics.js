@@ -145,7 +145,7 @@ export function getPeriodSummary(workouts, endAt = Date.now(), days = 7) {
 
 export function comparePeriods(workouts, endAt = Date.now(), days = 7) {
   const current = getPeriodSummary(workouts, endAt, days);
-  const previous = getPeriodSummary(workouts, current.startAt, days);
+  const previous = getPeriodSummary(workouts, current.startAt - 1, days);
   const compare = (key) => {
     const before = previous[key], after = current[key];
     return {
