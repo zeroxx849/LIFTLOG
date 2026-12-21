@@ -8,6 +8,7 @@ function isRecord(value) {
 }
 
 function toFiniteNumber(value) {
+  if (typeof value !== "number" && typeof value !== "string") return null;
   if (typeof value === "string" && value.trim() === "") return null;
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
@@ -126,6 +127,18 @@ export function migrateLegacyData(input) {
   const workouts = legacy.log
     .map((workout, index) => migrateWorkout(workout, index, warnings))
     .filter(Boolean);
+
+  const seenIds = new Set();
+  workouts.forEach((workout, index) => {
+    if (seenIds.has(workout.id)) {
+      const originalId = workout.id;
+      let suffix = 2;
+      while (seenIds.has(`${originalId}-${suffix}`)) suffix += 1;
+      workout.id = `${originalId}-${suffix}`;
+      warnings.push(`Workout ${index + 1} had a duplicate ID; a unique migration ID was assigned.`);
+    }
+    seenIds.add(workout.id);
+  });
 
   const bodyweightEntries = (Array.isArray(legacy.bodyweight) ? legacy.bodyweight : [])
     .map((entry, index) => migrateBodyweight(entry, index, warnings))
