@@ -25,11 +25,11 @@ Keep the first rebuild dependency-light and browser-native. Organize the applica
 
 Use native ES modules first. Add a build tool only when it solves a concrete need; avoid adding framework and dependency overhead before the domain model is stable.
 
-## Canonical data model v4
+## Canonical data model v5
 
 ```js
 {
-  schemaVersion: 4,
+  schemaVersion: 5,
   preferences: { restSeconds: 90 },
   workouts: [{
     id: "stable-id",
@@ -38,8 +38,12 @@ Use native ES modules first. Add a build tool only when it solves a concrete nee
     energy: "Good",
     exercises: {
       "Incline dumbbell press": {
-        weight: 20,
-        reps: [8, 8, 7]
+        notes: "",
+        sets: [
+          { weight: 20, reps: 8, type: "working" },
+          { weight: 20, reps: 8, type: "working" },
+          { weight: 17.5, reps: 7, type: "drop" }
+        ]
       }
     },
     notes: "Controlled reps"
@@ -51,7 +55,7 @@ Use native ES modules first. Add a build tool only when it solves a concrete nee
 }
 ```
 
-## Migration and data safety
+## Set-oriented v5 schema and migration\n\n- Every saved set owns its load, repetitions, and type (`working`, `warmup`, `drop`, or `failure`).\n- Exercise-level notes are retained independently of workout notes.\n- v4 history migrates by converting each old rep entry into a set with the historical exercise-wide load; no historical values are guessed.\n- v3 legacy data migrates directly to v5.\n- The old `liftlog-v4` and `liftlog-v3` storage keys are retained as rollback sources.\n- New drafts are seeded from previous per-set performance, but only completed sets are saved.\n\n## Migration and data safety
 
 - Never overwrite the old `liftlog-v3` value during the initial migration.
 - Convert old workout and body-weight entries into the v4 model.
@@ -79,8 +83,8 @@ The v4 schema, legacy migration, validated browser storage, workout-session stat
 
 ## Delivery sequence
 
-1. **Foundation (complete):** schema v4, legacy migration, tests, and rebuild documentation.
-2. **Domain and storage (complete for v4):** validation, reliable persistence, backup format, and migration-on-read.
+1. **Foundation (complete):** schema v5, v3/v4 migration, tests, and rebuild documentation.
+2. **Domain and storage (complete for v5):** per-set validation, reliable persistence, v4/v3 migration, backup format, and migration-on-read.
 3. **Feature modules (implemented; UI integration in progress):** workout draft state, completed-set-only saving, and rest-timer behavior.
 4. **Preview interface (in progress):** a separate mobile-first workout, progress, and history experience is available under `preview/`; it is not the production entry point.
 5. **Schema evolution:** design and test a set-oriented schema migration before adding per-set loads, warm-up/drop/failure set types, and exercise-level notes.
