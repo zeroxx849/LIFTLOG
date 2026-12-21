@@ -1,49 +1,7 @@
-import test from "node:test";
-import assert from "node:assert/strict";
-import { createEmptyStore } from "../src/domain/schema.js";
-import { validateStore } from "../src/domain/validate-store.js";
-
-test("accepts a valid empty v4 store", () => {
-  assert.deepEqual(validateStore(createEmptyStore()), { valid: true, errors: [] });
-});
-
-test("rejects unsupported schema versions and invalid preferences", () => {
-  const data = createEmptyStore();
-  data.schemaVersion = 3;
-  data.preferences.restSeconds = 9999;
-  const result = validateStore(data);
-  assert.equal(result.valid, false);
-  assert.equal(result.errors.length, 2);
-});
-
-test("rejects invalid workout records and duplicate IDs", () => {
-  const data = createEmptyStore();
-  const workout = {
-    id: "same",
-    performedAt: 1700000000000,
-    type: "Push",
-    energy: "Good",
-    exercises: { Row: { weight: 20, reps: [8, 8] } },
-    notes: ""
-  };
-  data.workouts = [workout, { ...workout }];
-  const result = validateStore(data);
-  assert.equal(result.valid, false);
-  assert.ok(result.errors.some((error) => error.includes("duplicate ID")));
-});
-
-test("rejects non-finite or negative exercise values", () => {
-  const data = createEmptyStore();
-  data.workouts = [{
-    id: "w1",
-    performedAt: 1700000000000,
-    type: "Pull",
-    energy: "Average",
-    exercises: { Row: { weight: -1, reps: [8, 2.5] } },
-    notes: ""
-  }];
-  const result = validateStore(data);
-  assert.equal(result.valid, false);
-  assert.ok(result.errors.some((error) => error.includes("invalid weight")));
-  assert.ok(result.errors.some((error) => error.includes("invalid repetitions")));
-});
+import test from "node:test";import assert from "node:assert/strict";import{createEmptyStore}from"../src/domain/schema.js";import{validateStore}from"../src/domain/validate-store.js";
+const validWorkout=()=>({id:"w1",performedAt:1700000000000,type:"Push",energy:"Good",notes:"",exercises:{Press:{notes:"",sets:[{weight:20,reps:8,type:"working"},{weight:15,reps:10,type:"warmup"}]}}});
+test("accepts a valid empty v5 store",()=>assert.deepEqual(validateStore(createEmptyStore()),{valid:true,errors:[]}));
+test("accepts per-set loads and supported set types",()=>{const d=createEmptyStore();d.workouts=[validWorkout()];assert.equal(validateStore(d).valid,true);});
+test("rejects unsupported schema versions and invalid preferences",()=>{const d=createEmptyStore();d.schemaVersion=4;d.preferences.restSeconds=9999;const r=validateStore(d);assert.equal(r.valid,false);assert.equal(r.errors.length,2);});
+test("rejects duplicate IDs",()=>{const d=createEmptyStore(),w=validWorkout();d.workouts=[w,{...w}];assert.ok(validateStore(d).errors.some(e=>e.includes("duplicate ID")));});
+test("rejects invalid set loads, reps, and types",()=>{const d=createEmptyStore(),w=validWorkout();w.exercises.Press.sets[0]={weight:-2,reps:2.5,type:"unknown"};d.workouts=[w];const r=validateStore(d);assert.ok(r.errors.some(e=>e.includes("set 1 is invalid")));});
