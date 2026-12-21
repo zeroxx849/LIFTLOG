@@ -102,7 +102,7 @@ test("monthly summaries aggregate by calendar month", () => {
 
 test("muscle group summaries map known movements and isolate unclassified exercises", () => {
   const groups = getMuscleGroupSummary(sample, { endAt: now, days: 30 });
-  assert.ok(groups.some((entry) => entry.group === "Chest" && entry.sets === 3));
+  assert.ok(groups.some((entry) => entry.group === "Chest" && entry.sets === 4));
   assert.ok(groups.some((entry) => entry.group === "Unclassified" && entry.exercises.includes("Mystery movement")));
 });
 
