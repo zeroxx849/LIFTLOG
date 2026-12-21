@@ -155,7 +155,7 @@ function renderHistory() {
     <article class="history-item">
       <div class="row-between"><strong>${escapeHtml(workout.type)} · ${new Date(workout.performedAt).toLocaleDateString()}</strong><button class="button button-danger" type="button" data-action="delete-workout" data-id="${escapeHtml(workout.id)}">Delete</button></div>
       <p>${escapeHtml(workout.energy)} energy · ${Object.keys(workout.exercises).length} exercises · ${Math.round(calculateWorkoutVolume(workout)).toLocaleString()} kg volume</p>
-      ${Object.entries(workout.exercises).map(([name, exercise]) => `<p>${escapeHtml(name)}: ${exercise.weight} kg · ${exercise.reps.join(" / ")} reps</p>`).join("")}
+      ${Object.entries(workout.exercises).map(([name, exercise]) => `<p>${escapeHtml(name)}: ${exercise.sets.map(set => set.weight + " kg × " + set.reps + " (" + set.type + ")").join(" · ")}</p>`).join("")}
       ${workout.notes ? `<p>${escapeHtml(workout.notes)}</p>` : ""}
     </article>`).join("");
   return `
