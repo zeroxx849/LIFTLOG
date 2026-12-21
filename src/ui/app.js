@@ -102,7 +102,7 @@ function renderWorkout() {
         <div class="panel">
           <h2>Session</h2>
           <div class="segmented">${Object.keys(WORKOUT_PLAN).map((type) => `<button type="button" data-action="session-type" data-value="${type}" aria-pressed="${session.type === type}">${type}</button>`).join("")}</div>
-          <p class="exercise-hint">Weekly order: Sunday · Monday · Tuesday · Wednesday recovery · Thursday · Friday · Saturday recovery. Selected day: ${WORKOUT_PLAN[session.type].day}.</p>
+          <p class="exercise-hint">Weekly order: ${Object.entries(WORKOUT_PLAN).map(([type, plan]) => plan.day + " " + type).join(" · ")} · Recovery: ${RECOVERY_DAYS.join(" · ")}. Selected day: ${WORKOUT_PLAN[session.type].day}.</p>
           <label class="field-label">ENERGY TODAY</label>
           <div class="segmented">${["Good", "Average", "Low"].map((energy) => `<button type="button" data-action="session-energy" data-value="${energy}" aria-pressed="${session.energy === energy}">${energy}</button>`).join("")}</div>
           <p class="exercise-hint">Choose a focused session. Unfinished drafts are kept when you switch between session types.</p>
