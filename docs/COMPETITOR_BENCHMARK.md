@@ -24,7 +24,7 @@ Research checked: 21 December 2026. This is a feature and workflow benchmark bas
 
 ## Current architecture gap
 
-The v4 model stores one weight per exercise and a flat list of reps. That is sufficient for legacy history but cannot faithfully represent per-set load, set type, or exercise-level notes. Before implementing those competitor-inspired controls, the canonical model should move to a set-oriented schema and include a tested v4-to-v5 migration. Do not silently squeeze richer data into the old shape.
+The v5 model now stores load, reps, and set type per set, with separate exercise-level notes. A tested v4-to-v5 migration preserves historical values by assigning each old rep entry the exercise's recorded load. v3 data migrates directly to v5. The preview now exposes per-set load and set-type controls. Advanced features should continue to build on this explicit set model rather than flattening records.
 
 ## Sources
 
