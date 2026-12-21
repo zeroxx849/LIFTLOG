@@ -53,6 +53,7 @@ const planDays = {
 let data = null;
 let page = "workout";
 let session = null;
+let sessionDrafts = {};
 let notice = "";
 let noticeIsError = false;
 let restTimer = createRestTimer(90);
@@ -69,13 +70,17 @@ function previousExercise(name) {
 }
 
 function startSession(type = "Chest + Triceps") {
-  const exercises = plans[type].map((item) => ({
-    name: item.name,
-    sets: item.sets,
-    repRange: item.reps,
-    restSeconds: item.restSeconds
-  }));
+  const exercises = plans[type].map((item) => {
+    const previous = previousExercise(item.name);
+    const sets = Array.from({ length: item.sets }, (_, index) => ({
+      weight: previous?.sets[index]?.weight ?? 0,
+      reps: previous?.sets[index]?.reps ?? null,
+      type: "working"
+    }));
+    return { name: item.name, sets, repRange: item.reps, restSeconds: item.restSeconds };
+  });
   session = createWorkoutSession({ type, energy: "Average", exercises });
+  sessionDrafts[type] = session;
 }
 
 function setNotice(message, isError = false) {
@@ -140,7 +145,7 @@ function renderWorkout() {
           <p class="exercise-hint">Weekly order: Sunday · Monday · Tuesday · Wednesday recovery · Thursday · Friday · Saturday recovery. Selected day: ${planDays[session.type]}.</p>
           <label class="field-label">ENERGY TODAY</label>
           <div class="segmented">${["Good", "Average", "Low"].map((energy) => `<button type="button" data-action="session-energy" data-value="${energy}" aria-pressed="${session.energy === energy}">${energy}</button>`).join("")}</div>
-          <p class="exercise-hint">Choose a manageable session for the day. You can change this without losing your set entries.</p>
+          <p class="exercise-hint">Choose a focused session. Unfinished drafts are kept when you switch between session types.</p>
         </div>
         <div class="panel">
           <div class="row-between"><h2>Exercises</h2><span class="pill">${session.exercises.length} MOVEMENTS</span></div>
@@ -198,6 +203,7 @@ function renderHistory() {
 }
 
 function render() {
+  if (session) sessionDrafts[session.type] = session;
   document.querySelectorAll("[data-page]").forEach((button) => {
     button.classList.toggle("is-active", button.dataset.page === page);
   });
@@ -268,10 +274,14 @@ document.addEventListener("click", (event) => {
   if (actionButton) {
     const action = actionButton.dataset.action;
     const card = actionButton.closest("[data-exercise-index]");
-    if (action === "session-type" || action === "session-energy") {
-      session = updateSessionDetails(session, action === "session-type"
-        ? { type: actionButton.dataset.value }
-        : { energy: actionButton.dataset.value });
+    if (action === "session-type") {
+      sessionDrafts[session.type] = session;
+      const nextType = actionButton.dataset.value;
+      if (sessionDrafts[nextType]) session = sessionDrafts[nextType];
+      else startSession(nextType);
+      render();
+    } else if (action === "session-energy") {
+      session = updateSessionDetails(session, { energy: actionButton.dataset.value });
       render();
     } else if (card) {
       const exercise = session.exercises[Number(card.dataset.exerciseIndex)];
