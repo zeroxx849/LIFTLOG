@@ -113,3 +113,8 @@ Each planned exercise includes a starting set count, target repetition range, an
 ## Workout programme module
 
 The approved personal five-session programme is centralized in `src/features/workouts/program.js`. It defines each training day, exercise, starting set count, repetition target, and per-exercise rest duration. The UI consumes this single source of truth, and `test/workout-program.test.js` checks the schedule, timer settings, exercise exclusions, and previous-performance seeding.
+
+
+## Phase 2 — Progress and analytics (implemented)
+
+The progress dashboard and calculation layer are implemented. See [PROGRESS_ANALYTICS.md](./PROGRESS_ANALYTICS.md) for metric definitions, caveats, and verification. Coverage includes exercise history and records, estimated strength trends, weekly/monthly volume, period comparisons, monthly consistency, and primary-target muscle-group activity. Automated domain tests and temporary browser checks passed. The remaining work is to continue with the next roadmap phase; this does not imply production release readiness.
