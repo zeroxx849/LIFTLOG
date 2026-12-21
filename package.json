@@ -1,0 +1,14 @@
+{
+  "name": "liftlog",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "LIFTLOG workout tracking application",
+  "scripts": {
+    "test": "node --test",
+    "test:watch": "node --test --watch"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
