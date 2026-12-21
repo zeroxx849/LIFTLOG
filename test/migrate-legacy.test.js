@@ -56,6 +56,22 @@ test("skips invalid records and reports why", () => {
   assert.equal(report.warnings.length, 3);
 });
 
+test("assigns unique IDs when legacy records contain duplicates", () => {
+  const source = legacyFixture();
+  source.log.push({ ...source.log[0] });
+  const { data, report } = migrateLegacyData(source);
+  assert.equal(data.workouts.length, 2);
+  assert.notEqual(data.workouts[0].id, data.workouts[1].id);
+  assert.ok(report.warnings.some((warning) => warning.includes("duplicate ID")));
+});
+
+test("does not coerce null or boolean values into valid numbers", () => {
+  const source = legacyFixture();
+  source.log[0].ex["Incline dumbbell press"].r = [8, null, false];
+  const { data } = migrateLegacyData(source);
+  assert.deepEqual(data.workouts[0].exercises["Incline dumbbell press"].reps, [8]);
+});
+
 test("returns an empty store for malformed JSON", () => {
   const { data, report } = migrateLegacyData("{broken");
   assert.deepEqual(data, createEmptyStore());
