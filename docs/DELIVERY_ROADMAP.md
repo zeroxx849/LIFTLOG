@@ -52,3 +52,7 @@ Evidence: [COMPATIBILITY.md](./COMPATIBILITY.md).
 - No known data-loss defect may remain open.
 - Backup and rollback procedures must be tested, not merely documented.
 - The `main` branch and production deployment remain untouched until explicit approval.
+
+Phase 6 QA record: [PHASE_6_QA.md](./PHASE_6_QA.md).
+
+Phase 7 cutover analysis: [PHASE_7_CUTOVER_PLAN.md](./PHASE_7_CUTOVER_PLAN.md). This is planning only; no deployment or root-app replacement has occurred.
