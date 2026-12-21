@@ -249,7 +249,10 @@ function renderHistory() {
 function render() {
   if (session && !editingWorkoutId) persistCurrentDraft();
   document.querySelectorAll("[data-page]").forEach((button) => {
-    button.classList.toggle("is-active", button.dataset.page === page);
+    const isCurrentPage = button.dataset.page === page;
+    button.classList.toggle("is-active", isCurrentPage);
+    if (isCurrentPage) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
   });
   app.innerHTML = page === "workout" ? renderWorkout() : page === "progress" ? renderProgress() : renderHistory();
 }
