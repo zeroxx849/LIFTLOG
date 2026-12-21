@@ -1,6 +1,6 @@
 # Phase 4 — Reliability and release readiness
 
-**Status:** Implemented on `rebuild/v1-foundation`; production cutover remains blocked pending final review.
+**Status:** Implemented on the rebuild branch; production cutover remains blocked pending final review.
 
 ## Data integrity and recovery
 
@@ -37,22 +37,33 @@
 
 ## Automated browser checks
 
-Playwright and axe-core are development dependencies. CI runs syntax checks, the Node domain/storage suite, and Chromium browser tests through `npm run test:e2e`.
+Playwright and axe-core are development dependencies. CI runs syntax checks, the Node domain/storage suite, and browser tests through `npm run test:e2e`.
 
-Browser tests cover mobile layout, exercise guidance, warm-up insertion, completed workout persistence, v3/v4 backup restore, history editing/cancellation, service-worker scope, offline shell access, and automated WCAG 2.1 A/AA scans of the Workout, Progress, and History screens.
+The suite covers mobile layout, exercise guidance, warm-up insertion, completed workout persistence, v3/v4 backup restore, history editing/cancellation, service-worker scope, offline shell access, and automated WCAG 2.1 A/AA scans of the Workout, Progress, and History screens.
 
-## Current verification
+## Phase 4 verification snapshot
 
 - Node suite: 78 tests passing.
 - Chromium E2E suite: 8 tests passing, including three primary-screen accessibility scans.
 - Mobile viewport: 390px; desktop browser default viewport also exercised.
 - Offline mode tested after service-worker control is established.
-- CI installs Chromium and runs browser tests on pushes to the rebuild branch.
 
-## Boundaries and remaining release checks
+## Phase 5 compatibility update
 
-- Install prompts and standalone behaviour still need manual checks on target devices and browsers.
-- Automated browser coverage currently targets Chromium; Safari/WebKit and Firefox are not in CI.
+See [COMPATIBILITY.md](./COMPATIBILITY.md).
+
+- Playwright now covers Chromium desktop, Chromium Pixel 7 mobile emulation, Firefox desktop, and WebKit desktop.
+- Local verification: 32 browser tests passed across those four projects; 78 Node tests passed.
+- CI has been updated to install Chromium, Firefox, and WebKit. The expanded GitHub Actions run still needs confirmation.
+- Pixel 7 emulation and WebKit engine tests do not replace physical Android and Apple-device testing.
+
+## Remaining release checks
+
+- Physical Android installation, standalone display, icon/name, restart, offline relaunch, and file-picker backup/restore checks.
+- Review any failures from the expanded GitHub Actions browser matrix.
+- Final accessibility and usability review.
+- Confirm the production hosting path and root-level manifest/service-worker strategy.
+- Prepare and rehearse backup, migration, and rollback before any cutover.
 - Browser storage remains device/browser-local; there is no account or cloud sync.
 - Unfinished drafts remain local-only and are not included in completed-history JSON backups.
 - Optional body-weight history remains supported in the data model and backups, but no new entry/chart UI has been added.
