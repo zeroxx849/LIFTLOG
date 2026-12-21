@@ -7,49 +7,11 @@ import {
   createRestTimer, startRestTimer, pauseRestTimer, addRestTime, getRestTimeRemaining
 } from "../features/workouts/rest-timer.js";
 import { getWeeklySummary, calculateWorkoutVolume } from "../domain/training-metrics.js";
+import { WORKOUT_PLAN, RECOVERY_DAYS, createPlannedExercises } from "../features/workouts/program.js";
 
 const $ = (selector) => document.querySelector(selector);
 const app = $("#app");
 const store = createBrowserStore();
-const plans = {
-  "Chest + Triceps": [
-    { name: "Incline dumbbell press", sets: 2, reps: "8–12", restSeconds: 120 },
-    { name: "Machine chest press", sets: 2, reps: "8–12", restSeconds: 120 },
-    { name: "Cable chest fly", sets: 2, reps: "10–15", restSeconds: 90 },
-    { name: "Rope triceps pushdown", sets: 2, reps: "10–15", restSeconds: 90 },
-    { name: "Overhead cable triceps extension", sets: 2, reps: "10–15", restSeconds: 90 }
-  ],
-  "Back + Biceps": [
-    { name: "Neutral-grip lat pulldown", sets: 2, reps: "8–12", restSeconds: 120 },
-    { name: "Chest-supported row", sets: 2, reps: "8–12", restSeconds: 120 },
-    { name: "Incline dumbbell curl", sets: 2, reps: "10–15", restSeconds: 90 },
-    { name: "Rope hammer curl", sets: 2, reps: "10–15", restSeconds: 90 }
-  ],
-  "Quadriceps + Calves": [
-    { name: "Smith machine squat", sets: 2, reps: "8–12", restSeconds: 150 },
-    { name: "Leg extension", sets: 2, reps: "10–15", restSeconds: 90 },
-    { name: "Standing calf raise", sets: 2, reps: "10–15", restSeconds: 90 },
-    { name: "Seated calf raise", sets: 2, reps: "10–15", restSeconds: 90 }
-  ],
-  "Shoulders": [
-    { name: "Seated dumbbell shoulder press", sets: 2, reps: "8–12", restSeconds: 120 },
-    { name: "Cable lateral raise", sets: 2, reps: "10–15", restSeconds: 90 },
-    { name: "Reverse pec deck", sets: 2, reps: "10–15", restSeconds: 90 }
-  ],
-  "Hamstrings + Glutes + Core": [
-    { name: "Romanian deadlift", sets: 2, reps: "8–12", restSeconds: 150 },
-    { name: "Seated leg curl", sets: 2, reps: "10–15", restSeconds: 90 },
-    { name: "Dumbbell glute bridge", sets: 2, reps: "10–15", restSeconds: 90 },
-    { name: "Forearm plank", sets: 2, reps: "15–30 sec", restSeconds: 60 }
-  ]
-};
-const planDays = {
-  "Chest + Triceps": "Sunday",
-  "Back + Biceps": "Monday",
-  "Quadriceps + Calves": "Tuesday",
-  "Shoulders": "Thursday",
-  "Hamstrings + Glutes + Core": "Friday"
-};
 let data = null;
 let page = "workout";
 let session = null;
@@ -70,15 +32,13 @@ function previousExercise(name) {
 }
 
 function startSession(type = "Chest + Triceps") {
-  const exercises = plans[type].map((item) => {
-    const previous = previousExercise(item.name);
-    const sets = Array.from({ length: item.sets }, (_, index) => ({
-      weight: previous?.sets[index]?.weight ?? 0,
-      reps: previous?.sets[index]?.reps ?? null,
-      type: "working"
-    }));
-    return { name: item.name, sets, repRange: item.reps, restSeconds: item.restSeconds };
-  });
+  const previousByName = Object.fromEntries(
+    Object.keys(data.workouts.reduce((names, workout) => {
+      for (const name of Object.keys(workout.exercises ?? {})) names[name] = true;
+      return names;
+    }, {})).map((name) => [name, previousExercise(name)])
+  );
+  const exercises = createPlannedExercises(type, previousByName);
   session = createWorkoutSession({ type, energy: "Average", exercises });
   sessionDrafts[type] = session;
 }
@@ -141,8 +101,8 @@ function renderWorkout() {
       <section class="stack">
         <div class="panel">
           <h2>Session</h2>
-          <div class="segmented">${Object.keys(plans).map((type) => `<button type="button" data-action="session-type" data-value="${type}" aria-pressed="${session.type === type}">${type}</button>`).join("")}</div>
-          <p class="exercise-hint">Weekly order: Sunday · Monday · Tuesday · Wednesday recovery · Thursday · Friday · Saturday recovery. Selected day: ${planDays[session.type]}.</p>
+          <div class="segmented">${Object.keys(WORKOUT_PLAN).map((type) => `<button type="button" data-action="session-type" data-value="${type}" aria-pressed="${session.type === type}">${type}</button>`).join("")}</div>
+          <p class="exercise-hint">Weekly order: Sunday · Monday · Tuesday · Wednesday recovery · Thursday · Friday · Saturday recovery. Selected day: ${WORKOUT_PLAN[session.type].day}.</p>
           <label class="field-label">ENERGY TODAY</label>
           <div class="segmented">${["Good", "Average", "Low"].map((energy) => `<button type="button" data-action="session-energy" data-value="${energy}" aria-pressed="${session.energy === energy}">${energy}</button>`).join("")}</div>
           <p class="exercise-hint">Choose a focused session. Unfinished drafts are kept when you switch between session types.</p>
