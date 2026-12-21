@@ -1,7 +1,7 @@
 import { createBrowserStore } from "../storage/browser-store.js";
 import { createWorkoutDraftStore } from "../storage/workout-draft-store.js";
 import {
-  createWorkoutSession, updateSessionDetails, addExercise, updateSetWeight,
+  createWorkoutSession, createSessionFromWorkout, updateSessionDetails, addExercise, updateSetWeight,
   updateSetReps, updateSetType, setSetCompleted, addSet, removeSet, buildWorkoutRecord, substituteExercise
 } from "../features/workouts/session.js";
 import {
@@ -21,10 +21,15 @@ let page = "workout";
 let progressExercise = "";
 let progressRange = "weekly";
 let session = null;
+let editingWorkoutId = null;
+let preEditSession = null;
+let preEditPage = "history";
 let sessionDrafts = {};
 let draftStatus = "Draft saved on this device.";
 let notice = "";
 let noticeIsError = false;
+let restoreDetails = "";
+let restoreDetailsIsError = false;
 let restTimer = createRestTimer(90);
 let restInterval = null;
 
@@ -155,12 +160,12 @@ function renderWorkout() {
       <section class="stack">
         <div class="panel">
           <h2>Session</h2>
-          <div class="segmented">${Object.keys(WORKOUT_PLAN).map((type) => `<button type="button" data-action="session-type" data-value="${type}" aria-pressed="${session.type === type}">${type}</button>`).join("")}</div>
+          <div class="segmented">${editingWorkoutId ? '<span class="muted">Saved workout type locked while editing</span>' : Object.keys(WORKOUT_PLAN).map((type) => `<button type="button" data-action="session-type" data-value="${type}" aria-pressed="${session.type === type}">${type}</button>`).join("")}</div>
           <div class="weekly-plan" aria-label="Weekly training schedule">${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((day) => { const entry = Object.entries(WORKOUT_PLAN).find(([, plan]) => plan.day === day); const selected = entry?.[0] === session.type; return `<div class="plan-day ${entry ? "training" : "recovery"} ${selected ? "selected" : ""}" ${selected ? 'aria-current="true"' : ""}><span class="plan-day-name">${day.slice(0, 3)}</span><strong>${entry ? entry[0] : "Recovery"}</strong><span class="plan-day-status">${selected ? "Selected" : entry ? "Training" : "Rest day"}</span></div>`; }).join("")}</div>
-          <p class="exercise-hint schedule-note">Selected session: <strong>${WORKOUT_PLAN[session.type].day}</strong> · ${session.type}</p>
+          <p class="exercise-hint schedule-note">${editingWorkoutId ? "Editing historical workout" : "Selected session: " + (WORKOUT_PLAN[session.type]?.day ?? "Custom session") + " · " + session.type}</p>
           <label class="field-label">ENERGY TODAY</label>
           <div class="segmented">${["Good", "Average", "Low"].map((energy) => `<button type="button" data-action="session-energy" data-value="${energy}" aria-pressed="${session.energy === energy}">${energy}</button>`).join("")}</div>
-          <p class="exercise-hint">Choose a focused session. Unfinished sessions are saved on this device and can be resumed after reopening LIFTLOG.</p>
+          <p class="exercise-hint">${editingWorkoutId ? "Changes remain separate from history until you save them." : "Choose a focused session. Unfinished sessions are saved on this device and can be resumed after reopening LIFTLOG."}</p>
         </div>
         <div class="panel">
           <div class="row-between"><h2>Exercises</h2><span class="pill">${session.exercises.length} MOVEMENTS</span></div>
@@ -175,8 +180,8 @@ function renderWorkout() {
           <textarea id="session-notes" class="input" rows="3" placeholder="Technique notes, equipment changes, or how the session felt…">${escapeHtml(session.notes)}</textarea>
           <p class="exercise-hint" id="draft-status" role="status">${escapeHtml(draftStatus)}</p>
           <div class="row-between" style="gap:10px;margin-top:10px">
-            <button class="button button-primary" id="save-workout" type="button" style="flex:1">Save completed workout</button>
-            <button class="button" type="button" data-action="discard-session">Discard draft</button>
+            <button class="button button-primary" id="save-workout" type="button" style="flex:1">${editingWorkoutId ? "Save changes" : "Save completed workout"}</button>
+            <button class="button" type="button" data-action="${editingWorkoutId ? "cancel-edit" : "discard-session"}">${editingWorkoutId ? "Cancel editing" : "Discard draft"}</button>
           </div>
           <p class="notice ${noticeIsError ? "error" : ""}" id="notice">${escapeHtml(notice)}</p>
         </div>
@@ -230,7 +235,7 @@ function renderProgress() {
 function renderHistory() {
   const items = data.workouts.map((workout) => `
     <article class="history-item">
-      <div class="row-between"><strong>${escapeHtml(workout.type)} · ${new Date(workout.performedAt).toLocaleDateString()}</strong><button class="button button-danger" type="button" data-action="delete-workout" data-id="${escapeHtml(workout.id)}">Delete</button></div>
+      <div class="row-between"><strong>${escapeHtml(workout.type)} · ${new Date(workout.performedAt).toLocaleDateString()}</strong><div class="row"><button class="button" type="button" data-action="edit-workout" data-id="${escapeHtml(workout.id)}">Edit</button><button class="button button-danger" type="button" data-action="delete-workout" data-id="${escapeHtml(workout.id)}">Delete</button></div></div>
       <p>${escapeHtml(workout.energy)} energy · ${Object.keys(workout.exercises).length} exercises · ${Math.round(calculateWorkoutVolume(workout)).toLocaleString()} kg volume</p>
       ${Object.entries(workout.exercises).map(([name, exercise]) => `<p>${escapeHtml(name)}: ${exercise.sets.map(set => set.weight + " kg × " + set.reps + " (" + set.type + ")").join(" · ")}</p>`).join("")}
       ${workout.notes ? `<p>${escapeHtml(workout.notes)}</p>` : ""}
@@ -238,11 +243,11 @@ function renderHistory() {
   return `
     <div class="page-head"><div><div class="eyebrow">YOUR RECORD</div><h1>History<span style="color:var(--accent)">.</span></h1><p>Review completed sessions and manage your data.</p></div></div>
     <div class="layout"><section class="panel"><h2>Saved workouts</h2>${items || '<div class="empty">No saved workouts yet.</div>'}</section>
-    <aside class="panel"><h2>Backup & restore</h2><p class="muted">Your completed workout history stays in this browser. JSON backups include saved workouts, not unfinished drafts; drafts remain on this device.</p><p class="muted">Export a backup before switching devices or clearing browser data.</p><button class="button button-primary" id="history-export" type="button" style="width:100%">Export backup</button><label class="field-label" for="restore-trigger">RESTORE BACKUP</label><button class="button" id="restore-trigger" type="button" style="width:100%">Choose JSON file</button><p class="notice" id="restore-notice"></p></aside></div>`;
+    <aside class="panel"><h2>Backup & restore</h2><p class="muted">Your completed workout history stays in this browser. JSON backups include saved workouts, not unfinished drafts; drafts remain on this device.</p><p class="muted">Export a backup before switching devices or clearing browser data.</p><button class="button button-primary" id="history-export" type="button" style="width:100%">Export backup</button><label class="field-label" for="restore-trigger">RESTORE BACKUP</label><button class="button" id="restore-trigger" type="button" style="width:100%">Choose JSON file</button><p class="notice ${restoreDetailsIsError ? "error" : ""}" id="restore-notice">${escapeHtml(restoreDetails)}</p></aside></div>`;
 }
 
 function render() {
-  if (session) persistCurrentDraft();
+  if (session && !editingWorkoutId) persistCurrentDraft();
   document.querySelectorAll("[data-page]").forEach((button) => {
     button.classList.toggle("is-active", button.dataset.page === page);
   });
@@ -251,24 +256,35 @@ function render() {
 
 function saveWorkout() {
   const result = buildWorkoutRecord(session);
-  if (!result.ok) {
-    setNotice(result.error, true);
-    return;
+  if (!result.ok) { setNotice(result.error, true); return; }
+  let workouts;
+  if (editingWorkoutId) {
+    if (!data.workouts.some((workout) => workout.id === editingWorkoutId)) {
+      setNotice("This saved workout no longer exists. No changes were saved.", true);
+      return;
+    }
+    workouts = data.workouts.map((workout) => workout.id === editingWorkoutId ? result.workout : workout);
+  } else {
+    workouts = [result.workout, ...data.workouts];
   }
-  const nextData = { ...data, workouts: [result.workout, ...data.workouts] };
-  const saved = store.save(nextData);
-  if (!saved.ok) {
-    setNotice(`Could not save: ${saved.error}`, true);
-    return;
+  const saved = store.save({ ...data, workouts });
+  if (!saved.ok) { setNotice("Could not save: " + saved.error, true); return; }
+  data = { ...data, workouts };
+  if (editingWorkoutId) {
+    editingWorkoutId = null;
+    session = preEditSession;
+    preEditSession = null;
+    page = preEditPage;
+    notice = "Saved workout changes were saved.";
+  } else {
+    const completedType = session.type;
+    const clearedDraft = draftStore.remove(completedType);
+    delete sessionDrafts[completedType];
+    startSession(completedType, { fresh: true });
+    notice = clearedDraft.ok
+      ? "Workout saved. Only completed sets were added to your history."
+      : "Workout saved, but the old draft could not be cleared from this device. It will be ignored when you reopen LIFTLOG.";
   }
-  data = nextData;
-  const completedType = session.type;
-  const clearedDraft = draftStore.remove(completedType);
-  delete sessionDrafts[completedType];
-  startSession(completedType, { fresh: true });
-  notice = clearedDraft.ok
-    ? "Workout saved. Only completed sets were added to your history."
-    : "Workout saved, but the old draft could not be cleared from this device. It will be ignored when you reopen LIFTLOG.";
   noticeIsError = false;
   render();
 }
@@ -385,6 +401,32 @@ document.addEventListener("click", (event) => {
         }
       }
       render();
+    } else if (action === "edit-workout") {
+      if (editingWorkoutId) return;
+      const workout = data.workouts.find((item) => item.id === actionButton.dataset.id);
+      if (!workout) { setNotice("That saved workout could not be found.", true); return; }
+      try {
+        preEditSession = session;
+        preEditPage = page;
+        editingWorkoutId = workout.id;
+        session = createSessionFromWorkout(workout);
+        page = "workout";
+        notice = "Editing saved workout. Changes are not saved until you choose Save changes.";
+        noticeIsError = false;
+        render();
+      } catch (error) {
+        editingWorkoutId = null;
+        preEditSession = null;
+        setNotice(error.message, true);
+      }
+    } else if (action === "cancel-edit") {
+      editingWorkoutId = null;
+      session = preEditSession;
+      preEditSession = null;
+      page = preEditPage;
+      notice = "Editing cancelled. Your saved workout was not changed.";
+      noticeIsError = false;
+      render();
     } else if (action === "delete-workout") {
       if (confirm("Delete this workout? This cannot be undone unless you have a backup.")) {
         const nextData = { ...data, workouts: data.workouts.filter((workout) => workout.id !== actionButton.dataset.id) };
@@ -478,12 +520,18 @@ $("#restore-file").addEventListener("change", async (event) => {
     sessionDrafts = loadSessionDrafts(data.workouts);
     startSession();
     page = "workout";
-    notice = "Backup restored.";
+    notice = result.report?.warnings?.length
+      ? "Backup restored with " + result.report.warnings.length + " item(s) skipped or adjusted. Review the restore details in History."
+      : "Backup restored.";
+    restoreDetails = result.report?.warnings?.join(" ") ?? "";
+    restoreDetailsIsError = false;
     noticeIsError = false;
     render();
-  } else if (target) {
-    target.textContent = result.error;
-    target.classList.add("error");
+  } else {
+    restoreDetails = [result.error, ...(result.details ?? [])].join(" ");
+    restoreDetailsIsError = true;
+    page = "history";
+    render();
   }
   event.target.value = "";
 });
@@ -493,6 +541,12 @@ if (!loaded.ok) {
   app.innerHTML = `<div class="panel"><h2>Stored data needs attention</h2><p class="muted">${escapeHtml(loaded.error)}</p><p class="muted">LIFTLOG did not overwrite the existing data. Keep a copy of your browser data and investigate before restoring anything.</p></div>`;
 } else {
   data = loaded.data;
+  if (loaded.report?.warnings?.length) {
+    restoreDetails = loaded.report.warnings.join(" ");
+    notice = "Existing workout data was migrated with " + loaded.report.warnings.length + " item(s) skipped or adjusted. Review the details in History.";
+  } else if (loaded.migrated) {
+    notice = "Your existing workout data was safely migrated.";
+  }
   sessionDrafts = loadSessionDrafts(loaded.data.workouts);
   startSession();
   render();

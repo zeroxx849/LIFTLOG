@@ -107,3 +107,18 @@ The original audit above remains a snapshot of findings at the Phase 1 closeout.
 - Finding 6 (timer interaction edge cases): **PARTIALLY RESOLVED**. Expiry, restart, post-expiry extension, pause/resume, and skip are covered by domain/browser checks. Repeatable browser automation in CI remains open.
 - Finding 10 (browser tests in CI): **OPEN**. The temporary Chromium checks are repeatable in the existing sandbox but are not yet committed to CI.
 - Finding 7 (saved-session editing and restore diagnostics): **OPEN**. Phase 3 adds explicit draft recovery/discard but does not add editing of completed history.
+
+## Remediation updates — Phase 4
+
+- Finding 1 (v4 migration boundary/body-weight handling): **RESOLVED** with clamped preferences, per-record isolation, warnings, and regression fixtures.
+- Finding 3 (previous-session ordering): **RESOLVED**; UI prefill sorts matching history by performed timestamp.
+- Finding 4 (explicitly versioned v3 restore): **RESOLVED** through the legacy migration path.
+- Finding 6 (timer interaction coverage): **PARTIALLY RESOLVED**; domain and browser coverage exists, with more cross-browser verification still useful.
+- Finding 7 (saved-session editing and restore diagnostics): **RESOLVED** for edit/cancel/save and migration warnings.
+- Finding 9 (preview PWA/offline routing): **RESOLVED FOR THE PREVIEW**; root legacy PWA remains unchanged.
+- Finding 10 (repeatable browser tests in CI): **RESOLVED FOR CHROMIUM**; Firefox and WebKit remain outside the CI matrix.
+- Finding 12 (boundary-test depth): **IMPROVED**; migration, restore, and browser tests now cover additional malformed and mixed-validity inputs.
+- Finding 14 (browser support policy): **PARTIALLY RESOLVED**; current automation targets Chromium and manual target-device checks remain.
+- Finding 5 (local workout drafts): remains **RESOLVED FOR SAME-DEVICE RECOVERY**, as documented in Phase 3.
+- Finding 8 (body-weight UI): remains deferred; no new tracking UI has been added.
+- Finding 11 (large UI module): remains open for incremental extraction.

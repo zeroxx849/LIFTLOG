@@ -141,3 +141,17 @@ Delivered:
 - Automated domain/storage tests and temporary Chromium verification at mobile and desktop widths.
 
 Phase 3 does not make LIFTLOG production-ready. Browser automation is not yet part of CI, drafts are local-only and excluded from completed-history backups, saved workout editing remains deferred, and PWA/offline routing still requires a separate release milestone.
+
+## Phase 4 — Reliability and release readiness (implemented on rebuild branch)
+
+See [RELEASE_READINESS.md](./RELEASE_READINESS.md) for implementation details and remaining release checks.
+
+Delivered:
+- Hardened v3/v4 migrations and backup restore, with per-record warnings and rejection of wholly unrecoverable imports.
+- Restore diagnostics surfaced in the UI.
+- Previous-session seeding uses chronological performed timestamps.
+- Completed workout records can be edited or cancelled without mutating history prematurely.
+- The preview has its own scoped manifest and offline service worker; the legacy root PWA is untouched.
+- Playwright browser checks run in CI alongside the 78-test Node suite and automated accessibility checks.
+
+This milestone does not authorise production release. Cross-browser/device installation checks, final accessibility review, and explicit approval for cutover remain required.

@@ -50,3 +50,25 @@ export function substituteExercise(s, oldName, replacement) {
   }
   return n;
 }
+
+export function createSessionFromWorkout(workout) {
+  if (!workout || typeof workout !== "object" || !workout.exercises || typeof workout.exercises !== "object") {
+    throw new Error("A valid saved workout is required.");
+  }
+  const session = createWorkoutSession({
+    id: workout.id,
+    performedAt: workout.performedAt,
+    type: workout.type,
+    energy: workout.energy,
+    notes: workout.notes,
+    exercises: Object.entries(workout.exercises).map(([name, exercise]) => ({
+      name,
+      notes: exercise.notes ?? "",
+      sets: exercise.sets
+    }))
+  });
+  for (const exercise of session.exercises) {
+    exercise.sets.forEach((set) => { set.completed = true; });
+  }
+  return session;
+}
