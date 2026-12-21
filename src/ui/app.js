@@ -6,7 +6,7 @@ import {
 import {
   createRestTimer, startRestTimer, pauseRestTimer, addRestTime, getRestTimeRemaining
 } from "../features/workouts/rest-timer.js";
-import { getWeeklySummary, calculateWorkoutVolume } from "../domain/training-metrics.js";
+import { getWeeklySummary, calculateWorkoutVolume, comparePeriods, getMonthlySummaries, getVolumeTrend, getExerciseNames, getExerciseHistory, getExerciseBest, getExercisePersonalRecords, getMuscleGroupSummary, getStrengthTrend } from "../domain/training-metrics.js";
 import { WORKOUT_PLAN, RECOVERY_DAYS, createPlannedExercises } from "../features/workouts/program.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -14,6 +14,8 @@ const app = $("#app");
 const store = createBrowserStore();
 let data = null;
 let page = "workout";
+let progressExercise = "";
+let progressRange = "weekly";
 let session = null;
 let sessionDrafts = {};
 let notice = "";
@@ -130,25 +132,44 @@ function renderWorkout() {
     </div>`;
 }
 
-function renderProgress() {
-  const summary = getWeeklySummary(data.workouts);
-  const exerciseNames = [...new Set(data.workouts.flatMap((workout) => Object.keys(workout.exercises ?? {})))];
-  const exerciseRows = exerciseNames.map((name) => {
-    const entries = data.workouts.filter((workout) => workout.exercises?.[name]);
-    const latest = entries[0].exercises[name];
-    const best = entries.reduce((record, workout) => {
-      const exercise = workout.exercises[name];
-      const estimate = exercise.sets.reduce((best, set) => set.reps <= 10 && set.weight > 0 ? Math.max(best, set.weight * (1 + set.reps / 30)) : best, 0) || null;
-      return estimate !== null && (!record || estimate > record.estimate) ? { estimate, date: workout.performedAt } : record;
-    }, null);
-    return `<div class="history-item"><div class="row-between"><strong>${escapeHtml(name)}</strong><span class="pill">${latest.sets.at(-1).weight} KG</span></div><p>Latest: ${latest.sets.map(set => set.weight + " kg × " + set.reps).join(" · ")} · ${entries.length} logged sessions</p><p>${best ? `Best estimated 1RM: ${best.estimate.toFixed(1)} kg` : "Not enough suitable data for an estimate"}</p></div>`;
-  }).join("");
-  return `
-    <div class="page-head"><div><div class="eyebrow">THE LONG GAME</div><h1>Progress<span style="color:var(--accent)">.</span></h1><p>Useful trends, with estimates clearly labelled.</p></div></div>
-    <div class="layout"><section class="panel"><h2>Exercise history</h2>${exerciseRows || '<div class="empty">Save a few workouts to start building your history.</div>'}</section>
-    <aside class="stack"><div class="panel"><h2>This week</h2><div class="stats"><div class="stat"><strong>${summary.sessions}</strong><span>SESSIONS</span></div><div class="stat"><strong>${Math.round(summary.totalVolume).toLocaleString()}</strong><span>KG VOLUME</span></div><div class="stat"><strong>${Object.values(summary.byType).reduce((a,b)=>a+b,0)}</strong><span>LOGGED</span></div></div></div><div class="panel"><h2>About estimates</h2><p class="muted">Estimated one-rep max is a rough mathematical indicator from sets of 1–10 reps, not a tested maximum or a measure of overall fitness.</p></div></aside></div>`;
+function chartLine(values,key,unit) {
+  const width=640,height=190,pad=28,max=Math.max(1,...values.map(x=>x[key]||0));
+  const pts=values.map((v,i)=>({x:values.length===1?width/2:pad+i*(width-pad*2)/(values.length-1),y:height-pad-(v[key]||0)/max*(height-pad*2),v:v[key]||0,label:v.label}));
+  const path=pts.map((p,i)=>(i?"L ":"M ")+p.x+" "+p.y).join(" ");
+  const dots=pts.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="4"><title>'+escapeHtml(p.label)+": "+Math.round(p.v).toLocaleString()+" "+escapeHtml(unit)+"</title></circle>").join("");
+  const labels=pts.map(p=>'<text x="'+p.x+'" y="'+(height-5)+'" text-anchor="middle">'+escapeHtml(p.label)+"</text>").join("");
+  return '<svg class="progress-chart" viewBox="0 0 '+width+" "+height+'" role="img" aria-label="'+escapeHtml(unit)+' trend chart"><path class="chart-grid" d="M '+pad+" "+(height-pad)+" H "+(width-pad)+" M "+pad+" "+pad+" H "+(width-pad)+'"/><path class="chart-line" d="'+path+'"/>'+dots+labels+"</svg>";
 }
-
+function chartBars(values,key,unit) {
+  const max=Math.max(1,...values.map(x=>x[key]||0));
+  return '<div class="bar-chart">'+values.map(v=>'<div class="bar-row"><span>'+escapeHtml(v.label)+'</span><div class="bar-track"><i style="width:'+Math.max(0,(v[key]||0)/max*100)+'%"></i></div><strong>'+Math.round(v[key]||0).toLocaleString()+" "+escapeHtml(unit)+'</strong></div>').join("")+"</div>";
+}
+function renderProgress() {
+  const days=progressRange==="monthly"?30:7, comparison=comparePeriods(data.workouts,Date.now(),days);
+  const volume=progressRange==="monthly"?getMonthlySummaries(data.workouts,{months:6}):getVolumeTrend(data.workouts,{weeks:8});
+  const monthly=getMonthlySummaries(data.workouts,{months:6}), names=getExerciseNames(data.workouts);
+  if(!progressExercise||!names.includes(progressExercise)) progressExercise=names[0]||"";
+  const history=progressExercise?getExerciseHistory(data.workouts,progressExercise):[];
+  const strength=progressExercise?getStrengthTrend(data.workouts,progressExercise):[];
+  const records=progressExercise?getExercisePersonalRecords(data.workouts,progressExercise):null;
+  const groups=getMuscleGroupSummary(data.workouts,{days:30});
+  const dateText=t=>new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+  const pct=x=>x.percentChange===null?(x.current>0?"New activity":"—"):(x.percentChange>0?"+":"")+x.percentChange.toFixed(0)+"%";
+  const recordText=x=>x?x.weight+" kg × "+x.reps+" · "+dateText(x.performedAt):"No logged record yet";
+  const options=names.map(n=>'<option value="'+escapeHtml(n)+'" '+(n===progressExercise?"selected":"")+'>'+escapeHtml(n)+"</option>").join("");
+  const rows=names.map(n=>{const entries=getExerciseHistory(data.workouts,n),latest=entries.at(-1),best=getExerciseBest(data.workouts,n);const set=latest?.sets.reduce((top,s)=>!top||s.weight*s.reps>top.weight*top.reps?s:top,null);return '<button class="exercise-progress-row '+(n===progressExercise?"selected":"")+'" type="button" data-action="select-progress-exercise" data-value="'+escapeHtml(n)+'"><span><strong>'+escapeHtml(n)+'</strong><small>'+entries.length+" logged sessions · latest "+(latest?dateText(latest.performedAt):"—")+'</small></span><span class="pill">'+(set?set.weight+" kg × "+set.reps:"No sets")+'</span><span class="muted">'+(best?"Best estimate "+best.bestEstimatedOneRepMax.toFixed(1)+" kg":"Estimate unavailable")+"</span></button>";}).join("");
+  const volumeChart=volume.some(x=>x.volume>0)?chartLine(volume.map(x=>({label:x.label,volume:x.volume})),"volume","kg volume"):'<div class="empty">Log completed sets to build a volume trend.</div>';
+  const strengthChart=strength.length>=2?chartLine(strength.map(x=>({label:new Date(x.performedAt).toLocaleDateString(undefined,{month:"short",day:"numeric"}),estimate:x.estimatedOneRepMax})),"estimate","estimated kg"):strength.length===1?'<p class="muted">One suitable session is logged. Another comparable session is needed to show a trend.</p>':'<p class="muted">Estimated strength trends need sets of 1–10 reps with a recorded load.</p>';
+  const recordGrid=records?'<div class="record-grid"><div><small>HEAVIEST LOGGED SET</small><strong>'+recordText(records.heaviest)+'</strong></div><div><small>MOST REPS IN ONE SET</small><strong>'+(records.mostReps?records.mostReps.reps+" reps · "+records.mostReps.weight+" kg · "+dateText(records.mostReps.performedAt):"No logged record yet")+'</strong></div><div><small>BEST ESTIMATED 1RM</small><strong>'+(records.bestEstimate?records.bestEstimate.value.toFixed(1)+" kg · "+dateText(records.bestEstimate.performedAt):"Not enough suitable data")+"</strong></div></div>":"";
+  return '<div class="page-head"><div><div class="eyebrow">THE LONG GAME</div><h1>Progress<span style="color:var(--accent)">.</span></h1><p>Track patterns over time. Estimates are indicators, not tested maximums.</p></div></div>'+
+  '<div class="panel progress-overview"><div class="row-between"><div><div class="eyebrow">'+(progressRange==="monthly"?"LAST 30 DAYS":"LAST 7 DAYS")+'</div><h2>Training summary</h2></div><div class="segmented"><button type="button" data-action="progress-range" data-value="weekly" aria-pressed="'+(progressRange==="weekly")+'">7 days</button><button type="button" data-action="progress-range" data-value="monthly" aria-pressed="'+(progressRange==="monthly")+'">30 days</button></div></div><div class="stats progress-stats"><div class="stat"><strong>'+comparison.current.sessions+'</strong><span>SESSIONS</span><small>'+pct(comparison.sessions)+' vs previous period</small></div><div class="stat"><strong>'+Math.round(comparison.current.totalVolume).toLocaleString()+'</strong><span>KG TOTAL VOLUME</span><small>'+pct(comparison.totalVolume)+' vs previous period</small></div><div class="stat"><strong>'+comparison.current.totalSets+'</strong><span>SETS LOGGED</span><small>'+pct(comparison.totalSets)+' vs previous period</small></div></div><p class="muted progress-footnote">Compared with the immediately preceding equal-length period. Volume is logged load × repetitions across all set types; it is not a direct measure of muscle growth.</p></div>'+
+  '<div class="layout progress-layout"><section class="stack"><div class="panel"><div class="row-between"><h2>'+(progressRange==="monthly"?"Monthly volume":"Weekly volume")+'</h2><span class="pill">LAST '+(progressRange==="monthly"?"6 MONTHS":"8 WEEKS")+'</span></div>'+volumeChart+'</div>'+
+  '<div class="panel"><div class="row-between"><h2>Exercise performance</h2><span class="pill">'+history.length+' SESSIONS</span></div>'+(names.length?'<label class="field-label" for="progress-exercise">SELECT EXERCISE</label><select class="input progress-select" id="progress-exercise">'+options+"</select>":'<div class="empty">Exercise trends will appear after your first saved workout.</div>')+strengthChart+recordGrid+"</div>"+
+  '<div class="panel"><h2>Exercise history</h2>'+(rows||'<div class="empty">Your saved exercises will appear here.</div>')+"</div></section><aside class=\"stack\">"+
+  '<div class="panel"><div class="row-between"><h2>Muscle-group activity</h2><span class="pill">30 DAYS</span></div>'+(groups.length?chartBars(groups.slice(0,10).map(x=>({label:x.group,sets:x.sets})),"sets","sets"):'<div class="empty">Muscle-group trends appear as you log exercises.</div>')+'<p class="muted progress-footnote">Groups use each exercise’s primary target. Unrecognised exercises are Unclassified; this is an estimate, not a precise measure of training stimulus.</p></div>'+
+  '<div class="panel"><h2>Monthly consistency</h2>'+chartBars(monthly,"sessions","sessions")+"</div>"+
+  '<div class="panel"><h2>All-time snapshot</h2><div class="stats"><div class="stat"><strong>'+data.workouts.length+'</strong><span>SESSIONS</span></div><div class="stat"><strong>'+Math.round(data.workouts.reduce((s,w)=>s+calculateWorkoutVolume(w),0)).toLocaleString()+'</strong><span>KG VOLUME</span></div><div class="stat"><strong>'+getWeeklySummary(data.workouts).sessions+'</strong><span>THIS WEEK</span></div></div><p class="muted progress-footnote">Body-weight history is not used to infer strength or training progress.</p></div></aside></div>';
+}
 function renderHistory() {
   const items = data.workouts.map((workout) => `
     <article class="history-item">
@@ -235,7 +256,10 @@ document.addEventListener("click", (event) => {
   if (actionButton) {
     const action = actionButton.dataset.action;
     const card = actionButton.closest("[data-exercise-index]");
-    if (action === "session-type") {
+    if (action === "progress-range") {
+      progressRange = actionButton.dataset.value === "monthly" ? "monthly" : "weekly"; render();
+    } else if (action === "select-progress-exercise") { progressExercise = actionButton.dataset.value; render();
+    } else if (action === "session-type") {
       sessionDrafts[session.type] = session;
       const nextType = actionButton.dataset.value;
       if (sessionDrafts[nextType]) session = sessionDrafts[nextType];
@@ -318,6 +342,8 @@ document.addEventListener("input", (event) => {
     session = updateSessionDetails(session, { notes: event.target.value });
   }
 });
+
+document.addEventListener("change", (event) => { if(event.target.id==="progress-exercise"){progressExercise=event.target.value;render();} });
 
 document.addEventListener("submit", (event) => {
   if (event.target.id !== "add-exercise-form") return;
