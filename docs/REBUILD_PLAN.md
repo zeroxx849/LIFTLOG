@@ -126,3 +126,18 @@ The foundation audit is formally complete as a discovery and prioritisation mile
 This closeout does not certify release readiness. Open items include migration/restore edge cases, previous-session ordering for imported data, durable workout drafts, repeatable browser tests in CI, PWA/offline routing for the preview, and remaining UI/support-policy work. These remain tracked for later implementation phases.
 
 Phase 2 — Progress and analytics — is implemented and verified separately. The next implementation milestone is Phase 3 — Workout Experience. The development branch remains isolated; no merge, production deployment, or root-app cutover is authorised by this documentation update.
+
+## Phase 3 — Workout experience (implemented)
+
+See [WORKOUT_EXPERIENCE.md](./WORKOUT_EXPERIENCE.md) for the full behaviour and verification record.
+
+Delivered:
+- Durable, validated local drafts with recovery after reload and explicit discard.
+- Previous-session seeding based on the latest performed timestamp.
+- Optional warm-up set insertion and separate working-set addition.
+- Expandable exercise setup and technique guidance for the full approved programme.
+- Two alternatives per planned movement, with completed-set preservation during substitutions.
+- Rest-timer completed state, restart, post-expiry extension, pause/resume, and skip.
+- Automated domain/storage tests and temporary Chromium verification at mobile and desktop widths.
+
+Phase 3 does not make LIFTLOG production-ready. Browser automation is not yet part of CI, drafts are local-only and excluded from completed-history backups, saved workout editing remains deferred, and PWA/offline routing still requires a separate release milestone.

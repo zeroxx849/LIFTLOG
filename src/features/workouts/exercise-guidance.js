@@ -1,0 +1,30 @@
+export const EXERCISE_GUIDANCE = Object.freeze({
+"Incline dumbbell press":{setup:"Set the bench to a modest incline with both feet supported.",cues:["Lower dumbbells under control beside the upper chest.","Press smoothly without bouncing.","Keep wrists steady and shoulders comfortable."],watch:"Avoid an excessively steep bench or uncomfortable shoulder range."},
+"Machine chest press":{setup:"Adjust the seat so handles begin around mid-chest height.",cues:["Keep your back supported and feet planted.","Press evenly with both arms.","Return slowly without letting the stack slam."],watch:"Avoid a seat position that pinches the shoulders."},
+"Cable chest fly":{setup:"Set pulleys around chest height and use a stable stance.",cues:["Keep a soft bend in the elbows.","Bring handles together in a comfortable arc.","Return only to a gentle chest stretch."],watch:"Do not force a deep stretch or turn it into a heavy press."},
+"Rope triceps pushdown":{setup:"Set the cable high and keep upper arms near your sides.",cues:["Extend elbows while upper arms stay mostly still.","Separate rope ends slightly near the bottom.","Return slowly."],watch:"Avoid swinging the torso or using momentum."},
+"Overhead cable triceps extension":{setup:"Use a comfortable rope position with stable footing.",cues:["Keep ribs comfortably stacked over the pelvis.","Bend and extend elbows through a comfortable range.","Keep upper arms steady."],watch:"Reduce range if shoulders or elbows feel uncomfortable."},
+"Neutral-grip lat pulldown":{setup:"Secure thighs under pads and use a neutral, comfortable grip.",cues:["Draw shoulder blades down to begin.","Pull handles toward the upper chest.","Return slowly without losing control."],watch:"Avoid leaning far back or pulling behind the neck."},
+"Chest-supported row":{setup:"Adjust chest pad so you can reach handles comfortably.",cues:["Keep chest supported throughout.","Pull elbows back smoothly.","Lower handles under control."],watch:"Avoid shrugging or jerking the torso off the pad."},
+"Incline dumbbell curl":{setup:"Sit against a modestly inclined bench with arms hanging comfortably.",cues:["Keep upper arms relatively still.","Curl without swinging the shoulders.","Lower slowly."],watch:"Do not force the elbows into a painful stretch."},
+"Rope hammer curl":{setup:"Use a low cable and hold rope with palms facing each other.",cues:["Keep elbows near your sides.","Curl without leaning back.","Lower under control."],watch:"Avoid rocking the torso to move the load."},
+"Smith machine squat":{setup:"If unfamiliar, ask a qualified gym instructor to set the bar and safeties; find a balanced stance.",cues:["Keep the whole foot supported.","Let knees track comfortably with toes.","Use a depth you can control while balanced."],watch:"Do not chase depth or load at the expense of comfort or technique."},
+"Leg extension":{setup:"Adjust backrest and shin pad so the machine pivots comfortably with your knees.",cues:["Extend knees smoothly.","Pause without snapping knees straight.","Lower slowly."],watch:"Use a comfortable range and avoid kicking the pad."},
+"Standing calf raise":{setup:"Place balls of feet securely on platform with support available for balance.",cues:["Rise smoothly through ankles.","Pause briefly at the top.","Lower under control."],watch:"Avoid bouncing or letting ankles roll outward."},
+"Seated calf raise":{setup:"Set knee pad comfortably above knees and place balls of feet on platform.",cues:["Lift heels smoothly.","Pause briefly at the top.","Lower steadily without bouncing."],watch:"Avoid momentum or forcing the bottom position."},
+"Seated dumbbell shoulder press":{setup:"Use a supported seat and comfortable starting position at shoulder level.",cues:["Keep back supported without over-arching.","Press in a controlled path overhead.","Lower smoothly to a comfortable range."],watch:"Do not force the arms lower than shoulder comfort allows."},
+"Cable lateral raise":{setup:"Set pulley low and stand tall with a soft bend in the working elbow.",cues:["Raise arm out to the side in a comfortable arc.","Keep shoulder relaxed rather than shrugging.","Lower slowly."],watch:"Use a controllable load; avoid swinging or twisting."},
+"Reverse pec deck":{setup:"Adjust seat so handles align around shoulder height.",cues:["Keep chest supported.","Move arms outward with a soft elbow bend.","Return slowly."],watch:"Avoid shrugging or forcing arms far behind the body."},
+"Romanian deadlift":{setup:"Start light; learn the hip hinge with a qualified instructor if new to it.",cues:["Keep weight close to legs.","Move hips back with a comfortable, neutral trunk.","Stop when hamstring tension or position limits the range."],watch:"This is a hip hinge, not a deep squat; do not round the back or chase the floor."},
+"Seated leg curl":{setup:"Adjust seat and pads so knee joint lines up with machine pivot.",cues:["Curl heels down and back smoothly.","Pause briefly without lifting hips.","Return slowly."],watch:"Avoid jerking the weight or forcing an uncomfortable range."},
+"Dumbbell glute bridge":{setup:"Lie on a mat with knees bent and feet flat; use a light dumbbell across hips only if comfortable.",cues:["Brace gently and press through the whole foot.","Lift hips to a comfortable straight line.","Lower slowly without over-arching."],watch:"Do not push into pain or use the lower back to finish."},
+"Forearm plank":{setup:"Place forearms under shoulders with feet comfortably spaced; knees down is an option.",cues:["Keep the body in a steady line.","Breathe normally and brace gently.","End when position or breathing is hard to maintain."],watch:"Do not hold your breath or continue once the lower back sags."}
+});
+
+export function getExerciseGuidance(name) {
+  return EXERCISE_GUIDANCE[name] ?? {
+    setup:"Choose a stable setup and adjust equipment for your body.",
+    cues:["Use a comfortable, controllable range.","Move smoothly and keep the working area stable.","Stop if you feel pain or cannot maintain control."],
+    watch:"Ask a qualified gym instructor to check unfamiliar equipment or technique."
+  };
+}

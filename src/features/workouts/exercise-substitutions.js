@@ -1,0 +1,22 @@
+export const EXERCISE_SUBSTITUTIONS = Object.freeze({
+"Incline dumbbell press":[{name:"Incline machine press",reps:"8–12",restSeconds:120},{name:"Low-incline Smith machine press",reps:"8–12",restSeconds:120}],
+"Machine chest press":[{name:"Flat dumbbell press",reps:"8–12",restSeconds:120},{name:"Incline push-up",reps:"8–12",restSeconds:120}],
+"Cable chest fly":[{name:"Pec deck fly",reps:"10–15",restSeconds:90},{name:"Light dumbbell chest fly",reps:"10–15",restSeconds:90}],
+"Rope triceps pushdown":[{name:"Straight-bar triceps pushdown",reps:"10–15",restSeconds:90},{name:"Single-arm cable pushdown",reps:"10–15",restSeconds:90}],
+"Overhead cable triceps extension":[{name:"Single-arm overhead cable extension",reps:"10–15",restSeconds:90},{name:"Dumbbell overhead triceps extension",reps:"10–15",restSeconds:90}],
+"Neutral-grip lat pulldown":[{name:"Assisted neutral-grip pull-up",reps:"8–12",restSeconds:120},{name:"Close-grip lat pulldown",reps:"8–12",restSeconds:120}],
+"Chest-supported row":[{name:"Seated cable row",reps:"8–12",restSeconds:120},{name:"Chest-supported machine row",reps:"8–12",restSeconds:120}],
+"Incline dumbbell curl":[{name:"Preacher curl",reps:"10–15",restSeconds:90},{name:"Standing cable curl",reps:"10–15",restSeconds:90}],
+"Rope hammer curl":[{name:"Dumbbell hammer curl",reps:"10–15",restSeconds:90},{name:"Cross-body hammer curl",reps:"10–15",restSeconds:90}],
+"Smith machine squat":[{name:"Goblet squat",reps:"8–12",restSeconds:150},{name:"Leg press",reps:"8–12",restSeconds:150}],
+"Leg extension":[{name:"Supported step-up",reps:"10–15",restSeconds:90},{name:"Banded knee extension",reps:"10–15",restSeconds:90}],
+"Standing calf raise":[{name:"Dumbbell standing calf raise",reps:"10–15",restSeconds:90},{name:"Leg-press calf raise",reps:"10–15",restSeconds:90}],
+"Seated calf raise":[{name:"Bent-knee dumbbell calf raise",reps:"10–15",restSeconds:90},{name:"Seated calf raise machine",reps:"10–15",restSeconds:90}],
+"Seated dumbbell shoulder press":[{name:"Machine shoulder press",reps:"8–12",restSeconds:120},{name:"Neutral-grip machine press",reps:"8–12",restSeconds:120}],
+"Cable lateral raise":[{name:"Dumbbell lateral raise",reps:"10–15",restSeconds:90},{name:"Lateral raise machine",reps:"10–15",restSeconds:90}],
+"Reverse pec deck":[{name:"Cable reverse fly",reps:"10–15",restSeconds:90},{name:"Band pull-apart",reps:"10–15",restSeconds:90}],
+"Romanian deadlift":[{name:"Dumbbell Romanian deadlift",reps:"8–12",restSeconds:150},{name:"Cable pull-through",reps:"8–12",restSeconds:150}],
+"Seated leg curl":[{name:"Lying leg curl",reps:"10–15",restSeconds:90},{name:"Standing single-leg curl",reps:"10–15",restSeconds:90}],
+"Dumbbell glute bridge":[{name:"Bodyweight glute bridge",reps:"10–15",restSeconds:90},{name:"Barbell glute bridge",reps:"10–15",restSeconds:90}],
+"Forearm plank":[{name:"Incline forearm plank",reps:"15–30 sec",restSeconds:60},{name:"Knee forearm plank",reps:"15–30 sec",restSeconds:60}]
+});

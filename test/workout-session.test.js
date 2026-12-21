@@ -7,3 +7,17 @@ test("supports custom exercises and rejects duplicate names",()=>{const s=addExe
 test("unfinished sessions cannot be saved",()=>assert.equal(buildWorkoutRecord(createWorkoutSession({exercises:[{name:"Squat",sets:2}]})).ok,false));
 
 test("personalized split sessions retain exercise targets and rest durations",()=>{const s=createWorkoutSession({type:"Chest + Triceps",exercises:[{name:"Incline dumbbell press",sets:2,repRange:"8–12",restSeconds:120}]});assert.equal(s.type,"Chest + Triceps");assert.equal(s.exercises[0].repRange,"8–12");assert.equal(s.exercises[0].restSeconds,120);});
+
+test("adds an optional warm-up set before working sets without assuming a load", () => {
+  const session = createWorkoutSession({ exercises: [{ name: "Squat", weight: 40, sets: 2 }] });
+  const next = addSet(session, "Squat", { type: "warmup", position: "start" });
+  assert.equal(next.exercises[0].sets.length, 3);
+  assert.deepEqual(next.exercises[0].sets[0], { weight: 0, reps: null, type: "warmup", completed: false });
+  assert.equal(next.exercises[0].sets[1].weight, 40);
+  assert.equal(session.exercises[0].sets.length, 2);
+});
+
+test("rejects unsupported set types when adding a set", () => {
+  const session = createWorkoutSession({ exercises: [{ name: "Squat", sets: 2 }] });
+  assert.throws(() => addSet(session, "Squat", { type: "unknown" }), /Invalid set type/);
+});

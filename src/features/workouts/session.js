@@ -12,9 +12,41 @@ export function updateExerciseWeight(s,name,weight){const n=copy(s),ex=n.exercis
 export function updateSetReps(s,name,i,reps){if(reps!==null&&(!Number.isInteger(reps)||reps<0))throw new Error("Repetitions must be a non-negative whole number or null.");const n=copy(s),set=n.exercises[indexOf(n,name)].sets[i];if(!set)throw new Error("Set not found.");set.reps=reps;if(reps===null||reps===0)set.completed=false;return n;}
 export function updateSetType(s,name,i,type){if(!SET_TYPES.has(type))throw new Error("Invalid set type.");const n=copy(s),set=n.exercises[indexOf(n,name)].sets[i];if(!set)throw new Error("Set not found.");set.type=type;return n;}
 export function setSetCompleted(s,name,i,completed=true){const n=copy(s),set=n.exercises[indexOf(n,name)].sets[i];if(!set)throw new Error("Set not found.");if(completed&&(!Number.isInteger(set.reps)||set.reps<1))throw new Error("Enter a positive rep count before completing a set.");set.completed=Boolean(completed);return n;}
-export function addSet(s,name){const n=copy(s),ex=n.exercises[indexOf(n,name)];if(ex.sets.length>=20)throw new Error("An exercise cannot have more than 20 sets.");const last=ex.sets.at(-1);ex.sets.push({weight:last.weight,reps:null,type:"working",completed:false});return n;}
+export function addSet(s,name,{type="working",position="end"}={}){if(!SET_TYPES.has(type))throw new Error("Invalid set type.");const n=copy(s),ex=n.exercises[indexOf(n,name)];if(ex.sets.length>=20)throw new Error("An exercise cannot have more than 20 sets.");const last=ex.sets.at(-1);const set={weight:type==="warmup"?0:last.weight,reps:null,type,completed:false};if(position==="start")ex.sets.unshift(set);else ex.sets.push(set);return n;}
 export function removeSet(s,name,i){const n=copy(s),ex=n.exercises[indexOf(n,name)];if(ex.sets.length<=1)throw new Error("An exercise must keep at least one set.");if(!ex.sets[i])throw new Error("Set not found.");ex.sets.splice(i,1);return n;}
 export function buildWorkoutRecord(s){const exercises={};for(const ex of s.exercises){const sets=ex.sets.filter(x=>x.completed&&Number.isInteger(x.reps)&&x.reps>0).map(({weight,reps,type})=>({weight,reps,type}));if(sets.length)exercises[ex.name]={sets,notes:ex.notes||""};}
  if(!Object.keys(exercises).length)return{ok:false,error:"Complete at least one set before saving."};
  return{ok:true,workout:{id:String(s.id),performedAt:s.performedAt,type:s.type,energy:s.energy,exercises,notes:s.notes}};
+}
+
+export function substituteExercise(s, oldName, replacement) {
+  const clean = typeof replacement?.name === "string" ? replacement.name.trim() : "";
+  if (!clean) throw new Error("A replacement exercise name is required.");
+  const currentIndex = indexOf(s, oldName);
+  if (s.exercises.some((exercise, i) => i !== currentIndex && exercise.name.toLowerCase() === clean.toLowerCase())) {
+    throw new Error("That exercise is already in this session.");
+  }
+  const current = s.exercises[currentIndex];
+  const count = Math.max(1, Math.min(20, current.sets.length));
+  const sourceSets = Array.isArray(replacement.sets) ? replacement.sets : [];
+  const nextExercise = {
+    name: clean,
+    notes: "",
+    repRange: typeof replacement.repRange === "string" ? replacement.repRange : current.repRange,
+    restSeconds: Number.isInteger(replacement.restSeconds) && replacement.restSeconds >= 15 && replacement.restSeconds <= 600
+      ? replacement.restSeconds : current.restSeconds,
+    sets: Array.from({ length: count }, (_, i) => ({
+      weight: Number.isFinite(sourceSets[i]?.weight) && sourceSets[i].weight >= 0 ? sourceSets[i].weight : 0,
+      reps: Number.isInteger(sourceSets[i]?.reps) && sourceSets[i].reps >= 1 ? sourceSets[i].reps : null,
+      type: "working",
+      completed: false
+    }))
+  };
+  const n = copy(s);
+  if (current.sets.some((set) => set.completed)) {
+    n.exercises.push(nextExercise);
+  } else {
+    n.exercises[currentIndex] = nextExercise;
+  }
+  return n;
 }

@@ -97,3 +97,13 @@ Exit criteria met:
 - A remediation sequence is recorded for later phases.
 
 The open findings remain tracked technical debt. They are not silently waived, and Phase 1 completion must not be interpreted as production release approval.
+
+## Remediation updates — Phase 3
+
+The original audit above remains a snapshot of findings at the Phase 1 closeout. The following changes were subsequently implemented on the same isolated development branch:
+
+- Finding 3 (previous-session ordering): **RESOLVED** for workout seeding; previous performance is selected by latest `performedAt` timestamp.
+- Finding 5 (memory-only drafts): **RESOLVED** for same-device recovery. Drafts use a separate validated local-storage key and survive reloads. They are not cloud-synced or included in completed-history backups.
+- Finding 6 (timer interaction edge cases): **PARTIALLY RESOLVED**. Expiry, restart, post-expiry extension, pause/resume, and skip are covered by domain/browser checks. Repeatable browser automation in CI remains open.
+- Finding 10 (browser tests in CI): **OPEN**. The temporary Chromium checks are repeatable in the existing sandbox but are not yet committed to CI.
+- Finding 7 (saved-session editing and restore diagnostics): **OPEN**. Phase 3 adds explicit draft recovery/discard but does not add editing of completed history.

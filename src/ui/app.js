@@ -2,13 +2,15 @@ import { createBrowserStore } from "../storage/browser-store.js";
 import { createWorkoutDraftStore } from "../storage/workout-draft-store.js";
 import {
   createWorkoutSession, updateSessionDetails, addExercise, updateSetWeight,
-  updateSetReps, updateSetType, setSetCompleted, addSet, removeSet, buildWorkoutRecord
+  updateSetReps, updateSetType, setSetCompleted, addSet, removeSet, buildWorkoutRecord, substituteExercise
 } from "../features/workouts/session.js";
 import {
   createRestTimer, startRestTimer, pauseRestTimer, addRestTime, getRestTimeRemaining
 } from "../features/workouts/rest-timer.js";
 import { getWeeklySummary, calculateWorkoutVolume, comparePeriods, getMonthlySummaries, getVolumeTrend, getExerciseNames, getExerciseHistory, getExerciseBest, getExercisePersonalRecords, getMuscleGroupSummary, getStrengthTrend } from "../domain/training-metrics.js";
 import { WORKOUT_PLAN, RECOVERY_DAYS, createPlannedExercises } from "../features/workouts/program.js";
+import { getExerciseGuidance } from "../features/workouts/exercise-guidance.js";
+import { EXERCISE_SUBSTITUTIONS } from "../features/workouts/exercise-substitutions.js";
 
 const $ = (selector) => document.querySelector(selector);
 const app = $("#app");
@@ -46,6 +48,22 @@ function persistCurrentDraft() {
   const status = $("#draft-status");
   if (status) status.textContent = draftStatus;
   return result;
+}
+
+function loadSessionDrafts(workouts) {
+  const loaded = draftStore.loadAll();
+  if (!loaded.ok) {
+    draftStatus = loaded.error + " A new draft will be created.";
+    return {};
+  }
+  const drafts = loaded.drafts;
+  for (const [type, draft] of Object.entries(drafts)) {
+    if (workouts.some((workout) => workout.id === draft.id)) {
+      delete drafts[type];
+      draftStore.remove(type);
+    }
+  }
+  return drafts;
 }
 
 function startSession(type = "Chest + Triceps", { fresh = false } = {}) {
@@ -90,12 +108,27 @@ function renderExercise(exercise, index) {
     ? `Last: ${previous.sets.map((set) => set.weight + " kg × " + set.reps).join(" · ")}`
     : "No previous entry yet";
   const targetLine = `Target: ${exercise.repRange ?? "controlled reps"} · Rest: ${Math.floor((exercise.restSeconds ?? 90) / 60)}:${String((exercise.restSeconds ?? 90) % 60).padStart(2, "0")}`;
+  const guidance = getExerciseGuidance(exercise.name);
+  const alternatives = EXERCISE_SUBSTITUTIONS[exercise.name] ?? [];
   return `
     <article class="exercise" data-exercise-index="${index}">
       <div class="exercise-head">
         <div><div class="exercise-name">${escapeHtml(exercise.name)}</div><div class="exercise-hint">${escapeHtml(targetLine)}</div><div class="exercise-hint">${escapeHtml(lastLine)}</div></div>
         <span class="pill">${exercise.sets.length} SETS</span>
       </div>
+      <details class="exercise-guidance">
+        <summary>Setup & technique</summary>
+        <p><strong>Setup:</strong> ${escapeHtml(guidance.setup)}</p>
+        <ul>${guidance.cues.map((cue) => `<li>${escapeHtml(cue)}</li>`).join("")}</ul>
+        <p><strong>Watch for:</strong> ${escapeHtml(guidance.watch)}</p>
+      </details>
+      ${alternatives.length ? `<div class="exercise-substitute">
+        <select class="input substitute-select" aria-label="Alternative for ${escapeHtml(exercise.name)}">
+          <option value="">Choose an alternative…</option>
+          ${alternatives.map((item) => `<option value="${escapeHtml(item.name)}">${escapeHtml(item.name)}</option>`).join("")}
+        </select>
+        <button class="button" type="button" data-action="substitute-exercise">Use alternative</button>
+      </div>` : ""}
       <label class="field-label">LOAD (KG) · REPS · SET TYPE</label>
       ${exercise.sets.map((set, setIndex) => `
         <div class="set-row" data-set-index="${setIndex}">
@@ -107,7 +140,10 @@ function renderExercise(exercise, index) {
           <button class="set-done" type="button" data-action="remove-set" aria-label="Remove set ${setIndex + 1}" ${exercise.sets.length <= 1 ? "disabled" : ""}>−</button>
         </div>
       `).join("")}
-      <button class="add-set" type="button" data-action="add-set">+ Add set</button>
+      <div class="exercise-set-actions">
+        <button class="add-set" type="button" data-action="add-set">+ Add working set</button>
+        <button class="add-set" type="button" data-action="add-warmup-set">+ Add warm-up</button>
+      </div>
     </article>`;
 }
 
@@ -202,7 +238,7 @@ function renderHistory() {
   return `
     <div class="page-head"><div><div class="eyebrow">YOUR RECORD</div><h1>History<span style="color:var(--accent)">.</span></h1><p>Review completed sessions and manage your data.</p></div></div>
     <div class="layout"><section class="panel"><h2>Saved workouts</h2>${items || '<div class="empty">No saved workouts yet.</div>'}</section>
-    <aside class="panel"><h2>Backup & restore</h2><p class="muted">Your data stays in this browser. Export a JSON backup before switching devices or clearing browser data.</p><button class="button button-primary" id="history-export" type="button" style="width:100%">Export backup</button><label class="field-label" for="restore-trigger">RESTORE BACKUP</label><button class="button" id="restore-trigger" type="button" style="width:100%">Choose JSON file</button><p class="notice" id="restore-notice"></p></aside></div>`;
+    <aside class="panel"><h2>Backup & restore</h2><p class="muted">Your completed workout history stays in this browser. JSON backups include saved workouts, not unfinished drafts; drafts remain on this device.</p><p class="muted">Export a backup before switching devices or clearing browser data.</p><button class="button button-primary" id="history-export" type="button" style="width:100%">Export backup</button><label class="field-label" for="restore-trigger">RESTORE BACKUP</label><button class="button" id="restore-trigger" type="button" style="width:100%">Choose JSON file</button><p class="notice" id="restore-notice"></p></aside></div>`;
 }
 
 function render() {
@@ -303,6 +339,32 @@ document.addEventListener("click", (event) => {
         noticeIsError = false;
         render();
       }
+    } else if (action === "substitute-exercise" && card) {
+      const exercise = session.exercises[Number(card.dataset.exerciseIndex)];
+      const selectedName = card.querySelector(".substitute-select")?.value;
+      const alternative = (EXERCISE_SUBSTITUTIONS[exercise.name] ?? []).find((item) => item.name === selectedName);
+      if (!alternative) {
+        setNotice("Choose an alternative first.", true);
+        return;
+      }
+      const hasCompleted = exercise.sets.some((set) => set.completed);
+      const hasEntries = exercise.sets.some((set) => set.reps !== null || set.weight > 0) || Boolean(exercise.notes);
+      if (!hasCompleted && hasEntries && !confirm("Replace this movement? Uncompleted entries and exercise notes will be reset. The alternative's previous performance will be prefilled if available.")) return;
+      const previous = previousExercise(alternative.name);
+      const sets = Array.from({ length: exercise.sets.length }, (_, index) => ({
+        weight: previous?.sets?.[index]?.weight ?? 0,
+        reps: previous?.sets?.[index]?.reps ?? null
+      }));
+      try {
+        session = substituteExercise(session, exercise.name, { ...alternative, sets });
+        notice = hasCompleted
+          ? "Completed sets on the original movement are preserved. The alternative was added separately."
+          : exercise.name + " replaced with " + alternative.name + ".";
+        noticeIsError = false;
+        render();
+      } catch (error) {
+        setNotice(error.message, true);
+      }
     } else if (action === "session-energy") {
       session = updateSessionDetails(session, { energy: actionButton.dataset.value });
       render();
@@ -310,6 +372,7 @@ document.addEventListener("click", (event) => {
       const exercise = session.exercises[Number(card.dataset.exerciseIndex)];
       const setRow = actionButton.closest("[data-set-index]");
       if (action === "add-set") session = addSet(session, exercise.name);
+      if (action === "add-warmup-set") session = addSet(session, exercise.name, { type: "warmup", position: "start" });
       if (action === "remove-set") session = removeSet(session, exercise.name, Number(setRow.dataset.setIndex));
       if (action === "toggle-set") {
         try {
@@ -412,8 +475,7 @@ $("#restore-file").addEventListener("change", async (event) => {
   const target = $("#restore-notice");
   if (result.ok) {
     data = result.data;
-    const restoredDrafts = draftStore.loadAll();
-    sessionDrafts = restoredDrafts.ok ? restoredDrafts.drafts : {};
+    sessionDrafts = loadSessionDrafts(data.workouts);
     startSession();
     page = "workout";
     notice = "Backup restored.";
@@ -431,15 +493,7 @@ if (!loaded.ok) {
   app.innerHTML = `<div class="panel"><h2>Stored data needs attention</h2><p class="muted">${escapeHtml(loaded.error)}</p><p class="muted">LIFTLOG did not overwrite the existing data. Keep a copy of your browser data and investigate before restoring anything.</p></div>`;
 } else {
   data = loaded.data;
-  const savedDrafts = draftStore.loadAll();
-  sessionDrafts = savedDrafts.ok ? savedDrafts.drafts : {};
-  if (!savedDrafts.ok) draftStatus = savedDrafts.error + " A new draft will be created.";
-  for (const [type, draft] of Object.entries(sessionDrafts)) {
-    if (loaded.data.workouts.some((workout) => workout.id === draft.id)) {
-      delete sessionDrafts[type];
-      draftStore.remove(type);
-    }
-  }
+  sessionDrafts = loadSessionDrafts(loaded.data.workouts);
   startSession();
   render();
 }
