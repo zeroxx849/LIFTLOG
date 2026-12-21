@@ -29,7 +29,7 @@ GitHub Actions installs all three browser engines and runs the same suite. The t
 ## Local verification snapshot
 
 - Node tests: 78 passed, 0 failed.
-- Playwright: 32 passed, 0 failed across the four projects.
+- Playwright: 40 passed, 0 failed across the four projects, including keyboard navigation and focus visibility checks.
 - The initial WebKit launch in the temporary sandbox was blocked by missing host libraries. After installing the required WebKit system dependencies, the full suite passed.
 - These results are from the approved temporary Linux sandbox. GitHub Actions verification of the expanded browser matrix is still pending.
 
