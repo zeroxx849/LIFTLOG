@@ -1,104 +1,27 @@
 import { createEmptyStore } from "../domain/schema.js";
 import { migrateLegacyData } from "../domain/migrate-legacy.js";
+import { migrateV4ToV5 } from "../domain/migrate-v4-to-v5.js";
 import { validateStore } from "../domain/validate-store.js";
-
-export const CURRENT_STORAGE_KEY = "liftlog-v4";
-export const LEGACY_STORAGE_KEY = "liftlog-v3";
-
-function parseJson(raw, label) {
-  try {
-    return { value: JSON.parse(raw), error: null };
-  } catch {
-    return { value: null, error: `${label} contains invalid JSON.` };
-  }
-}
-
-export function createBrowserStore(storage = globalThis.localStorage) {
-  if (!storage) throw new Error("Browser storage is unavailable.");
-
-  function save(data) {
-    const validation = validateStore(data);
-    if (!validation.valid) {
-      return { ok: false, error: "Data validation failed.", details: validation.errors };
-    }
-
-    try {
-      storage.setItem(CURRENT_STORAGE_KEY, JSON.stringify(data));
-      return { ok: true };
-    } catch (error) {
-      return { ok: false, error: error instanceof Error ? error.message : "Storage write failed." };
-    }
-  }
-
-  function load() {
-    let currentRaw;
-    try {
-      currentRaw = storage.getItem(CURRENT_STORAGE_KEY);
-    } catch (error) {
-      return { ok: false, data: null, error: error instanceof Error ? error.message : "Storage read failed." };
-    }
-
-    if (currentRaw !== null) {
-      const parsed = parseJson(currentRaw, "Current LIFTLOG data");
-      if (parsed.error) return { ok: false, data: null, error: parsed.error };
-
-      const validation = validateStore(parsed.value);
-      if (!validation.valid) {
-        return { ok: false, data: null, error: "Current LIFTLOG data failed validation.", details: validation.errors };
-      }
-      return { ok: true, data: parsed.value, migrated: false, report: null };
-    }
-
-    let legacyRaw;
-    try {
-      legacyRaw = storage.getItem(LEGACY_STORAGE_KEY);
-    } catch (error) {
-      return { ok: false, data: null, error: error instanceof Error ? error.message : "Legacy data read failed." };
-    }
-
-    if (legacyRaw === null) {
-      return { ok: true, data: createEmptyStore(), migrated: false, report: null };
-    }
-
-    const migration = migrateLegacyData(legacyRaw);
-    const validation = validateStore(migration.data);
-    if (!validation.valid) {
-      return { ok: false, data: null, error: "Legacy data could not be migrated safely.", details: validation.errors };
-    }
-
-    const saved = save(migration.data);
-    if (!saved.ok) {
-      return { ok: false, data: null, error: "Migration succeeded in memory but could not be saved.", details: saved.details ?? [saved.error] };
-    }
-
-    // The original liftlog-v3 key is deliberately retained as a rollback/backup source.
-    return { ok: true, data: migration.data, migrated: migration.report.migrated, report: migration.report };
-  }
-
-  function restore(rawBackup) {
-    const parsed = parseJson(rawBackup, "Backup");
-    if (parsed.error) return { ok: false, error: parsed.error };
-
-    const candidate = parsed.value?.schemaVersion
-      ? parsed.value
-      : migrateLegacyData(parsed.value).data;
-
-    const validation = validateStore(candidate);
-    if (!validation.valid) {
-      return { ok: false, error: "Backup failed validation.", details: validation.errors };
-    }
-
-    const saved = save(candidate);
-    return saved.ok
-      ? { ok: true, data: candidate }
-      : { ok: false, error: saved.error, details: saved.details };
-  }
-
-  function exportBackup() {
-    const loaded = load();
-    if (!loaded.ok) return loaded;
-    return { ok: true, json: JSON.stringify(loaded.data, null, 2) };
-  }
-
-  return { load, save, restore, exportBackup };
+export const CURRENT_STORAGE_KEY="liftlog-v5", PREVIOUS_STORAGE_KEY="liftlog-v4", LEGACY_STORAGE_KEY="liftlog-v3";
+function parse(raw,label){try{return{value:JSON.parse(raw),error:null};}catch{return{value:null,error:label+" contains invalid JSON."};}}
+export function createBrowserStore(storage=globalThis.localStorage){
+ if(!storage)throw new Error("Browser storage is unavailable.");
+ function save(data){const v=validateStore(data);if(!v.valid)return{ok:false,error:"Data validation failed.",details:v.errors};try{storage.setItem(CURRENT_STORAGE_KEY,JSON.stringify(data));return{ok:true};}catch(e){return{ok:false,error:e instanceof Error?e.message:"Storage write failed."};}}
+ function load(){
+  let raw;try{raw=storage.getItem(CURRENT_STORAGE_KEY);}catch(e){return{ok:false,data:null,error:e.message||"Storage read failed."};}
+  if(raw!==null){const p=parse(raw,"Current LIFTLOG data");if(p.error)return{ok:false,data:null,error:p.error};const v=validateStore(p.value);return v.valid?{ok:true,data:p.value,migrated:false,report:null}:{ok:false,data:null,error:"Current LIFTLOG data failed validation.",details:v.errors};}
+  let v4;try{v4=storage.getItem(PREVIOUS_STORAGE_KEY);}catch(e){return{ok:false,data:null,error:e.message||"Previous data read failed."};}
+  if(v4!==null){const p=parse(v4,"Previous LIFTLOG data");if(p.error)return{ok:false,data:null,error:p.error};const m=migrateV4ToV5(p.value);if(!m.ok)return{ok:false,data:null,error:m.error};const v=validateStore(m.data);if(!v.valid)return{ok:false,data:null,error:"v4 migration failed validation.",details:v.errors};const s=save(m.data);return s.ok?{ok:true,data:m.data,migrated:true,report:m.report}:{ok:false,data:null,error:"Migration succeeded in memory but could not be saved.",details:[s.error]};}
+  let old;try{old=storage.getItem(LEGACY_STORAGE_KEY);}catch(e){return{ok:false,data:null,error:e.message||"Legacy data read failed."};}
+  if(old===null)return{ok:true,data:createEmptyStore(),migrated:false,report:null};
+  const m=migrateLegacyData(old),v=validateStore(m.data);if(!v.valid)return{ok:false,data:null,error:"Legacy data could not be migrated safely.",details:v.errors};
+  const s=save(m.data);return s.ok?{ok:true,data:m.data,migrated:m.report.migrated,report:m.report}:{ok:false,data:null,error:"Migration succeeded in memory but could not be saved.",details:[s.error]};
+ }
+ function restore(rawBackup){const p=parse(rawBackup,"Backup");if(p.error)return{ok:false,error:p.error};let candidate=p.value;
+  if(candidate?.schemaVersion===4){const m=migrateV4ToV5(candidate);if(!m.ok)return{ok:false,error:m.error};candidate=m.data;}
+  else if(!candidate?.schemaVersion)candidate=migrateLegacyData(candidate).data;
+  const v=validateStore(candidate);if(!v.valid)return{ok:false,error:"Backup failed validation.",details:v.errors};const s=save(candidate);return s.ok?{ok:true,data:candidate}:{ok:false,error:s.error,details:s.details};
+ }
+ function exportBackup(){const loaded=load();return loaded.ok?{ok:true,json:JSON.stringify(loaded.data,null,2)}:loaded;}
+ return{load,save,restore,exportBackup};
 }
