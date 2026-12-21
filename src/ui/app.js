@@ -43,6 +43,13 @@ const plans = {
     { name: "Forearm plank", sets: 2, reps: "15–30 sec", restSeconds: 60 }
   ]
 };
+const planDays = {
+  "Chest + Triceps": "Sunday",
+  "Back + Biceps": "Monday",
+  "Quadriceps + Calves": "Tuesday",
+  "Shoulders": "Thursday",
+  "Hamstrings + Glutes + Core": "Friday"
+};
 let data = null;
 let page = "workout";
 let session = null;
@@ -130,6 +137,7 @@ function renderWorkout() {
         <div class="panel">
           <h2>Session</h2>
           <div class="segmented">${Object.keys(plans).map((type) => `<button type="button" data-action="session-type" data-value="${type}" aria-pressed="${session.type === type}">${type}</button>`).join("")}</div>
+          <p class="exercise-hint">Weekly order: Sunday · Monday · Tuesday · Wednesday recovery · Thursday · Friday · Saturday recovery. Selected day: ${planDays[session.type]}.</p>
           <label class="field-label">ENERGY TODAY</label>
           <div class="segmented">${["Good", "Average", "Low"].map((energy) => `<button type="button" data-action="session-energy" data-value="${energy}" aria-pressed="${session.energy === energy}">${energy}</button>`).join("")}</div>
           <p class="exercise-hint">Choose a manageable session for the day. You can change this without losing your set entries.</p>
@@ -274,7 +282,7 @@ document.addEventListener("click", (event) => {
         try {
           const index = Number(setRow.dataset.setIndex);
           session = setSetCompleted(session, exercise.name, index, !exercise.sets[index].completed);
-          if (session.exercises[Number(card.dataset.exerciseIndex)].sets[index].completed) startTimer(exercise.restSeconds ?? data.preferences.restSeconds);
+          if (session.exercises[Number(card.dataset.exerciseIndex)].sets[index].completed && index < exercise.sets.length - 1) startTimer(exercise.restSeconds ?? data.preferences.restSeconds);
         } catch (error) {
           setNotice(error.message, true);
           return;
