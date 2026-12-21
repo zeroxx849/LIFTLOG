@@ -3,89 +3,97 @@
 **Audit date:** 2026-12-21  
 **Repository:** `zeroxx849/LIFTLOG`  
 **Audited branch:** `rebuild/v1-foundation`  
-**Audited HEAD:** `b71c6a9c8e7c474c6f71e779c842b451d639f0d3`  
-**Production/main branch:** Not modified.
+**Audited implementation HEAD:** `b745086ec2bf2b178f42de99bbf20e7b9fa377ea`  
+**Audit record commit:** See this document's Git history.  
+**Production/main:** No merge, deployment, or root-app cutover performed.
 
 ## Executive result
 
-The rebuild has a sound dependency-light starting structure: domain logic, browser storage, workout-session logic, timer logic, a centralized personal programme, a preview UI, and automated Node tests. The latest CI run for the audited HEAD completed successfully.
+**Phase 1 audit: complete. Foundation implementation: established. Release readiness: not established.**
 
-The foundation is **not yet ready to be treated as release-ready**. Several correctness and reliability gaps remain. The most important are migration edge cases, metrics that still assume the old Push/Pull/Legs model, and the lack of durable draft persistence.
+The rebuild has a sound dependency-light starting structure: domain logic, a v5 data model, browser storage, legacy migrations, workout-session logic, timer logic, a centralised training programme, a preview UI, documentation, and automated Node tests.
 
-This audit records findings and establishes the order for addressing them. It does not silently change product behaviour or migrate the production app.
+The audit is now formally closed as a discovery and prioritisation milestone. This means the current state has been inspected, the remaining risks are explicit, and their order of work is recorded. It does **not** mean every finding below has been fixed or that the app is ready to replace the production app.
 
-## Findings
+## Current verification snapshot
+
+- Branch HEAD at audit: `b745086ec2bf2b178f42de99bbf20e7b9fa377ea`.
+- GitHub Actions run #69 for that HEAD completed successfully: 53 tests passed, 0 failed.
+- Temporary Chromium checks during Phase 2 covered desktop and mobile layouts, analytics rendering, exercise selection, and session-by-session history. The tested 390px and 1280px viewports had no horizontal overflow or observed JavaScript runtime errors.
+- The development branch is 74 commits ahead of `main` and 0 commits behind it at the audit snapshot. The work remains isolated on `rebuild/v1-foundation`.
+- No committed browser automation currently runs in CI.
+- The browser checks used test-only seeded data in the temporary sandbox; they were not the user's actual workout history.
+
+## Findings and current status
 
 ### P1 — Correctness and data integrity
 
-1. **v4 migration can reject an otherwise recoverable backup.**  
-   `migrateV4ToV5` copies `preferences.restSeconds` whenever it is an integer, but v5 validation only accepts 15–600 seconds. Values outside that range make the migrated store fail validation. The migration also skips some invalid exercises but does not consistently isolate malformed workout metadata or invalid body-weight entries; a single remaining invalid record can cause the complete migration to fail validation.
+1. **v4 migration can reject recoverable historical data — OPEN.**  
+   `migrateV4ToV5` copies an integer `preferences.restSeconds` without clamping it to the v5-supported 15–600 second range. It also passes body-weight entries through without isolating malformed entries. These cases can cause the final v5 validation to reject the migration. Add boundary and mixed-validity fixtures before changing migration behaviour.
 
-2. **Weekly workout-type summary is stale.**  
-   `getWeeklySummary` only counts `Push`, `Pull`, and `Legs`, while the active programme uses five different session names. The session total and volume may be correct, but the by-type breakdown reports zero for the active programme.
+2. **Workout-type weekly summary — RESOLVED IN PHASE 2.**  
+   `getWeeklySummary` now builds `byType` dynamically from the actual workout type values, so the five-session programme and legacy Push/Pull/Legs records are represented without a hard-coded three-type list.
 
-3. **Progress and previous-performance views rely on array order.**  
-   The UI uses the first matching workout as the latest entry. New sessions are prepended, but imported/restored data is not normalised to a guaranteed chronological order. Older or externally produced backups can therefore show a non-latest session as latest.
+3. **Chronological ordering — PARTIALLY RESOLVED.**  
+   Progress-domain history sorts workouts by `performedAt`, and progress views use that sorted history. However, the workout UI's `previousExercise` helper still selects the first matching item from the stored array. Imported or restored backups are not guaranteed to be newest-first, so the prefilled previous-session values can still be stale.
 
-4. **Backup restore does not explicitly support a versioned v3 store.**  
-   The restore path migrates v4 and unversioned legacy backups, and validates v5. A backup explicitly marked with schema version 3 is rejected rather than routed through a deliberate v3-to-v5 migration path.
+4. **Explicitly versioned v3 backup restore — OPEN.**  
+   Restore handles v4, unversioned legacy v3 data, and v5. A backup explicitly marked with schema version 3 is not routed through a deliberate migration path and will be rejected.
 
 ### P2 — Reliability and feature completeness
 
-5. **Unfinished workout drafts are memory-only.**  
-   Drafts survive switching between workout types, but are lost on refresh, tab closure, browser restart, or an unexpected page failure.
+5. **Unfinished workout drafts are memory-only — OPEN.**  
+   Drafts survive switching workout types, but not refresh, tab closure, browser restart, or unexpected page failure. Any persistence design must distinguish incomplete drafts from completed workout history and validate recovery data.
 
-6. **Timer edge cases need more coverage.**  
-   The timer's domain functions are small and testable, but the UI behaviour around adding time after completion, pausing/resuming, skipping, and switching pages needs dedicated interaction tests.
+6. **Timer interaction coverage — PARTIALLY VERIFIED.**  
+   Timer domain tests exist and temporary browser checks covered starting a rest timer after set completion. UI coverage for pause/resume, adding time at completion, skipping, navigating between pages, and repeated completion still needs a repeatable browser suite.
 
-7. **History management is incomplete.**  
-   Saved workouts can be deleted and backups can be exported/restored, but editing a saved session is not available. Restore feedback also needs to surface validation details clearly enough to diagnose a rejected backup.
+7. **History editing and restore diagnostics — OPEN.**  
+   Deletion, export, and restore exist. Editing a saved session is not available. Restore failures surface a general error in the UI and could expose validation details more clearly.
 
-8. **Body-weight data is present in the schema and migrations but not exposed in the rebuild UI.**  
-   It is not currently possible to add or review body-weight entries in the preview.
+8. **Body-weight tracking UI — OPEN / PRODUCT DECISION REQUIRED.**  
+   Body-weight entries are supported by the schema and migrations but cannot currently be added or reviewed in the preview. This should only be built if it remains a desired product feature.
 
-9. **The preview is not yet the installable PWA target.**  
-   The root manifest and service worker describe the legacy root application. The preview page does not register a preview-scoped service worker or link a matching manifest. Offline and installability claims must wait until the preview/production routing is designed and tested.
+9. **Preview PWA and offline routing — OPEN.**  
+   The root manifest and service worker still describe the legacy root application. The preview does not yet register a preview-scoped service worker or matching manifest. Do not claim the rebuilt preview is installable or offline-ready until routing and caching are deliberately designed and tested.
 
-10. **No automated browser test suite is committed.**  
-    Browser-level checks were performed in a temporary sandbox, but the repository CI currently runs syntax checks and Node tests only. Regressions in navigation, responsive layout, browser storage, and timer interactions are not continuously caught by CI.
+10. **Repeatable browser tests in CI — OPEN.**  
+    Browser-level checks were performed in a temporary sandbox, but the repository CI currently runs syntax checks and Node tests only. Navigation, responsive layout, storage, and timer regressions are therefore not continuously tested in a real browser.
 
-### P3 — Maintainability and product quality
+### P3 — Maintainability and release discipline
 
-11. **The UI module has too many responsibilities.**  
-    `src/ui/app.js` currently owns rendering, navigation, session lifecycle, event wiring, backup flows, and timer orchestration. It is workable at this size but will become difficult to extend safely. Feature-level UI/controller modules should be introduced when the relevant areas are developed.
+11. **UI module has too many responsibilities — OPEN.**  
+    `src/ui/app.js` owns rendering, navigation, session lifecycle, event wiring, backup flows, and timer orchestration. Extract feature-level UI/controller modules when those areas are next changed; avoid a broad refactor without a concrete need.
 
-12. **The store validator and migration contracts need stronger boundary tests.**  
-    The validator checks important core fields, but there is limited coverage for malformed nested values, extreme numeric values, duplicate or unusual exercise names, and migration inputs with mixed valid/invalid records.
+12. **Boundary-test depth — OPEN.**  
+    Existing tests cover core validation, migrations, storage, metrics, sessions, and timer logic. More adversarial fixtures are needed for malformed nested values, extreme numeric values, unusual exercise names, and mixed-validity migration inputs.
 
-13. **Documentation has drifted.**  
-    Parts of the rebuild plan still describe earlier v4-era status and delivery steps, while the implementation is now v5 with the five-session programme. The plan should be reconciled after the foundation fixes, not treated as a precise description of current release readiness.
+13. **Documentation drift — PARTIALLY RESOLVED.**  
+    Phase 2 documentation is current, but parts of the original rebuild plan still preserve earlier v4-era status and sequencing. Reconcile the roadmap as subsequent phases are delivered.
 
-14. **The project has no explicit dependency or browser support policy beyond Node 20+.**  
-    The dependency-light approach is appropriate, but supported browsers, minimum feature requirements, and the intended deployment path should be recorded before release.
+14. **Browser and deployment support policy — OPEN.**  
+    Node >=20 is recorded for development, but supported browsers, required platform features, and the intended deployment path are not yet defined.
 
-## Verified strengths
+## Remediation order
 
-- The active branch is isolated from `main`.
-- The v5 schema stores load, repetitions, and set type per set.
-- v3 legacy data has a direct migration path; v4 data has a separate v5 migration path.
-- The browser store validates writes and does not overwrite malformed current data during load.
-- Workout sessions save completed sets only.
-- The approved five-session programme is centralised in one module.
-- The latest GitHub Actions run for the audited HEAD completed successfully.
-- A prior temporary Chromium check covered mobile and desktop rendering, basic session switching, set completion, timer display, and saving a workout. That check is useful evidence but is not a committed, repeatable CI test.
+1. Harden v4/v3 migration and restore boundaries with tests (findings 1, 4, 12).
+2. Make previous-session seeding independent of storage array order (finding 3).
+3. Design safe local draft persistence (finding 5).
+4. Add browser-level interaction coverage and timer edge-case tests (findings 6, 10).
+5. Improve restore diagnostics and decide whether saved-session editing is required (finding 7).
+6. Confirm whether body-weight tracking remains in scope (finding 8).
+7. Design preview/production routing, installability, and offline behaviour (finding 9).
+8. Extract UI responsibilities as features evolve and reconcile support/documentation policy (findings 11, 13, 14).
 
-## Recommended remediation order
+## Phase 1 exit decision
 
-1. Fix and expand migration/restore correctness tests (findings 1 and 4).
-2. Make metrics and latest-record selection independent of legacy workout types and array ordering (findings 2 and 3).
-3. Define and implement safe draft persistence (finding 5).
-4. Add timer and history interaction coverage; improve restore diagnostics (findings 6 and 7).
-5. Decide how body-weight tracking fits the product (finding 8).
-6. Define preview/production PWA routing and offline strategy (finding 9).
-7. Add repeatable browser automation to CI (finding 10).
-8. Refactor UI responsibilities and reconcile documentation/support policy (findings 11–14).
+**Phase 1 is formally complete as an audit and foundation milestone.**
 
-## Phase 1 exit criteria
+Exit criteria met:
+- The implementation branch and current CI state have been identified.
+- The core architecture and v5 data model have been inspected.
+- Material risks and known gaps have been documented with priorities.
+- Resolved, partially resolved, and open findings are distinguished.
+- A remediation sequence is recorded for later phases.
 
-Phase 1 is complete when the findings are understood, prioritised, and documented, the current branch and CI state are known, and the next implementation sequence is agreed. The findings above are not marked fixed by this audit. Remediation should be done in later milestones with targeted tests and separate commits.
+The open findings remain tracked technical debt. They are not silently waived, and Phase 1 completion must not be interpreted as production release approval.
