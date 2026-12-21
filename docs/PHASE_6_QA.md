@@ -27,3 +27,7 @@
 - Review deployment/root-path assumptions before preparing a release candidate.
 
 Phase 6 is not complete until manual checks and CI are recorded. No production cutover is included in this phase.
+
+## Feature-parity item requiring a decision
+
+The legacy root app includes an optional body-weight log UI. The rebuild currently preserves body-weight records in schema, migration, validation, and backups, but does not expose a new entry/history UI. This is a known feature gap, not a data-migration failure. It must either be restored in the rebuild or explicitly accepted as a deferred/removed feature before cutover. Because body-weight tracking is optional and can be sensitive, no new weight-focused prompts or targets have been added automatically.
