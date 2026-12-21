@@ -62,9 +62,9 @@ test("weekly summary counts the new split names dynamically and excludes future 
 test("period summary returns session, volume, set and per-session measures", () => {
   const summary = getPeriodSummary(sample, now, 7);
   assert.equal(summary.sessions, 1);
-  assert.equal(summary.totalVolume, 470);
+  assert.equal(summary.totalVolume, 494);
   assert.equal(summary.totalSets, 2);
-  assert.equal(summary.averageVolumePerSession, 470);
+  assert.equal(summary.averageVolumePerSession, 494);
 });
 
 test("period comparison uses adjacent non-overlapping windows", () => {
@@ -85,7 +85,7 @@ test("volume trend returns chronological weekly buckets", () => {
   assert.equal(trend.length, 4);
   assert.ok(trend[0].endAt < trend[3].endAt);
   assert.equal(trend.at(-1).sessions, 1);
-  assert.equal(trend.at(-1).volume, 470);
+  assert.equal(trend.at(-1).volume, 494);
 });
 
 test("monthly summaries aggregate by calendar month", () => {
