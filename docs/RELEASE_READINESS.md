@@ -53,7 +53,7 @@ The suite covers mobile layout, exercise guidance, warm-up insertion, completed 
 See [COMPATIBILITY.md](./COMPATIBILITY.md).
 
 - Playwright now covers Chromium desktop, Chromium Pixel 7 mobile emulation, Firefox desktop, and WebKit desktop.
-- Local verification: 32 browser tests passed across those four projects; 78 Node tests passed.
+- Local verification: 40 browser tests passed across those four projects; 78 Node tests passed.
 - CI has been updated to install Chromium, Firefox, and WebKit. The expanded GitHub Actions run still needs confirmation.
 - Pixel 7 emulation and WebKit engine tests do not replace physical Android and Apple-device testing.
 
