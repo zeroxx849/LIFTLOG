@@ -5,3 +5,5 @@ test("accepts per-set loads and supported set types",()=>{const d=createEmptySto
 test("rejects unsupported schema versions and invalid preferences",()=>{const d=createEmptyStore();d.schemaVersion=4;d.preferences.restSeconds=9999;const r=validateStore(d);assert.equal(r.valid,false);assert.equal(r.errors.length,2);});
 test("rejects duplicate IDs",()=>{const d=createEmptyStore(),w=validWorkout();d.workouts=[w,{...w}];assert.ok(validateStore(d).errors.some(e=>e.includes("duplicate ID")));});
 test("rejects invalid set loads, reps, and types",()=>{const d=createEmptyStore(),w=validWorkout();w.exercises.Press.sets[0]={weight:-2,reps:2.5,type:"unknown"};d.workouts=[w];const r=validateStore(d);assert.ok(r.errors.some(e=>e.includes("set 1 is invalid")));});
+
+test("accepts the personalized workout split session types",()=>{const store=createEmptyStore();store.workouts=[{id:"split-1",performedAt:1700000000000,type:"Chest + Triceps",energy:"Average",exercises:{"Incline dumbbell press":{notes:"",sets:[{weight:10,reps:10,type:"working"}]}},notes:""}];assert.equal(validateStore(store).valid,true);});
