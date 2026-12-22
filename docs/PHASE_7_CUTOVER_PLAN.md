@@ -6,7 +6,7 @@
 
 - Stable production reference: `main`, currently at `982a0454612fc32727fb4af72f462024881a69b9`.
 - Rebuild and release-candidate work: `rebuild/phase-5-compatibility`.
-- The latest full-history comparison showed the rebuild branch 136 commits ahead of `main` and 0 commits behind.
+- The rebuild branch contains the release-candidate work described below; the latest full-history comparison confirms it is 0 commits behind `main`.
 - `main` remains unchanged.
 - Production entry points on `main`: `index.html`, `manifest.json`, and `service-worker.js`.
 - The rebuild branch contains a separate root-path release candidate in those three files. The `/preview/` app remains available for comparison and testing.
