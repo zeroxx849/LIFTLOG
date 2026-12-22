@@ -10,7 +10,7 @@ export const WORKOUT_PLAN = Object.freeze({
     ]
   },
   "Pull": {
-    day: "Monday",
+    day: "Tuesday",
     focus: "Back, rear delts and biceps",
     exercises: [
       { name: "Neutral-grip lat pulldown", sets: 2, reps: "8–12", restSeconds: 120 },
@@ -20,39 +20,20 @@ export const WORKOUT_PLAN = Object.freeze({
     ]
   },
   "Legs": {
-    day: "Tuesday",
-    focus: "Quadriceps and calves",
+    day: "Thursday",
+    focus: "Quadriceps, hamstrings, glutes, calves and core",
     exercises: [
       { name: "Smith machine squat", sets: 2, reps: "8–12", restSeconds: 150 },
-      { name: "Leg extension", sets: 2, reps: "10–15", restSeconds: 90 },
-      { name: "Standing calf raise", sets: 2, reps: "10–15", restSeconds: 90 }
-    ]
-  },
-  "Upper": {
-    day: "Thursday",
-    focus: "A lighter second upper-body exposure",
-    exercises: [
-      { name: "Machine chest press", sets: 1, reps: "8–12", restSeconds: 120 },
-      { name: "Chest-supported row", sets: 1, reps: "8–12", restSeconds: 120 },
-      { name: "Seated dumbbell shoulder press", sets: 1, reps: "8–12", restSeconds: 120 },
-      { name: "Rope hammer curl", sets: 1, reps: "10–15", restSeconds: 90 },
-      { name: "Overhead cable triceps extension", sets: 1, reps: "10–15", restSeconds: 90 }
-    ]
-  },
-  "Lower": {
-    day: "Friday",
-    focus: "Hamstrings, glutes, calves and core",
-    exercises: [
-      { name: "Romanian deadlift", sets: 2, reps: "8–12", restSeconds: 150 },
-      { name: "Seated leg curl", sets: 2, reps: "10–15", restSeconds: 90 },
+      { name: "Romanian deadlift", sets: 1, reps: "8–12", restSeconds: 150 },
+      { name: "Seated leg curl", sets: 1, reps: "10–15", restSeconds: 90 },
       { name: "Dumbbell glute bridge", sets: 1, reps: "10–15", restSeconds: 90 },
-      { name: "Seated calf raise", sets: 2, reps: "10–15", restSeconds: 90 },
-      { name: "Forearm plank", sets: 2, reps: "15–30 sec", restSeconds: 60 }
+      { name: "Standing calf raise", sets: 1, reps: "10–15", restSeconds: 90 },
+      { name: "Forearm plank", sets: 1, reps: "15–30 sec", restSeconds: 60 }
     ]
   }
 });
 
-export const RECOVERY_DAYS = ["Wednesday", "Saturday"];
+export const RECOVERY_DAYS = ["Monday", "Wednesday", "Friday", "Saturday"];
 
 export function createPlannedExercises(type, previousByName = {}) {
   const plan = WORKOUT_PLAN[type];
