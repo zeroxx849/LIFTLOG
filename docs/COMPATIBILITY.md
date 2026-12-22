@@ -1,6 +1,6 @@
 # Phase 5 — Cross-browser and device compatibility
 
-**Status:** Automated browser compatibility and root release-candidate checks passed in GitHub Actions run #127; physical-device installation checks remain open.
+**Status:** Automated browser compatibility and root release-candidate checks passed in GitHub Actions run #147; physical-device installation checks remain open.
 
 ## Browser support target
 
@@ -31,7 +31,7 @@ GitHub Actions installs all three browser engines and runs the same suite. Tests
 - Local Node tests: 78 passed, 0 failed.
 - GitHub Actions run #99: success. Dependency installation, syntax checks, Node tests, browser installation, and the four-project browser matrix completed successfully.
 - GitHub Actions run #104: success. Added explicit v5 body-weight backup-restore ordering coverage.
-- GitHub Actions run #127: success on release-candidate code/test commit `4b93e5f7143e2d1d114f04ad831dae31916c8424`; 78 Node tests and 60 browser tests passed across all four projects, including root-path release and service-worker checks.
+- GitHub Actions run #147: success on release-candidate code/test commit `35315676c9c270c7138faf00637c6efc3cb0dd52`; 78 Node tests and 60 browser tests passed across all four projects, including root-path release and service-worker checks.
 - WebKit initially required host system dependencies in the temporary sandbox; after installing them, the full local suite passed.
 
 ## Physical-device checks still required
