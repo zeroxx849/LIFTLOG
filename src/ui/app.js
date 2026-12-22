@@ -205,6 +205,32 @@ function chartBars(values,key,unit) {
   const max=Math.max(1,...values.map(x=>x[key]||0));
   return '<div class="bar-chart">'+values.map(v=>'<div class="bar-row"><span>'+escapeHtml(v.label)+'</span><div class="bar-track"><i style="width:'+Math.max(0,(v[key]||0)/max*100)+'%"></i></div><strong>'+Math.round(v[key]||0).toLocaleString()+" "+escapeHtml(unit)+'</strong></div>').join("")+"</div>";
 }
+function localDateInputValue(timestamp = Date.now()) {
+  const date = new Date(timestamp);
+  return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+}
+
+function renderBodyweightPanel() {
+  const entries = data.bodyweightEntries.map((entry, index) => ({ ...entry, index })).sort((a, b) => b.recordedAt - a.recordedAt);
+  const rows = entries.map((entry) => `
+    <article class="history-item bodyweight-entry">
+      <div><strong>${new Date(entry.recordedAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}</strong><span class="bodyweight-value">${entry.kilograms.toFixed(1)} kg</span></div>
+      <button class="button button-danger" type="button" data-action="delete-bodyweight" data-index="${entry.index}" aria-label="Delete body-weight entry from ${new Date(entry.recordedAt).toLocaleDateString()}">Delete</button>
+    </article>`).join("");
+  return `
+    <section class="panel bodyweight-panel" aria-labelledby="bodyweight-heading">
+      <div class="row-between"><h2 id="bodyweight-heading">Body-weight log</h2><span class="pill">OPTIONAL</span></div>
+      <p class="muted">A private record you control. No targets, ratings, or weight-change prompts.</p>
+      <form id="bodyweight-form" class="bodyweight-form">
+        <div><label class="field-label" for="bodyweight-date">DATE</label><input class="input" id="bodyweight-date" name="date" type="date" value="${localDateInputValue()}" required></div>
+        <div><label class="field-label" for="bodyweight-kg">WEIGHT (KG)</label><input class="input" id="bodyweight-kg" name="kilograms" type="number" min="1" max="500" step="0.1" inputmode="decimal" placeholder="e.g. 60.0" required></div>
+        <button class="button button-primary" type="submit">Save entry</button>
+      </form>
+      <div class="bodyweight-history"><h3>Saved entries</h3>${rows || '<div class="empty">No body-weight entries saved. This log is entirely optional.</div>'}</div>
+      <p class="notice" id="bodyweight-notice" role="status"></p>
+    </section>`;
+}
+
 function renderProgress() {
   const days=progressRange==="monthly"?30:7, comparison=comparePeriods(data.workouts,Date.now(),days);
   const volume=progressRange==="monthly"?getMonthlySummaries(data.workouts,{months:6}):getVolumeTrend(data.workouts,{weeks:8});
@@ -230,7 +256,7 @@ function renderProgress() {
   '<div class="panel"><h2>Exercise history</h2>'+(rows||'<div class="empty">Your saved exercises will appear here.</div>')+"</div></section><aside class=\"stack\">"+
   '<div class="panel"><div class="row-between"><h2>Muscle-group activity</h2><span class="pill">30 DAYS</span></div>'+(groups.length?chartBars(groups.slice(0,10).map(x=>({label:x.group,sets:x.sets})),"sets","sets"):'<div class="empty">Muscle-group trends appear as you log exercises.</div>')+'<p class="muted progress-footnote">Groups use each exercise’s primary target. Unrecognised exercises are Unclassified; this is an estimate, not a precise measure of training stimulus.</p></div>'+
   '<div class="panel"><h2>Monthly consistency</h2>'+chartBars(monthly,"sessions","sessions")+"</div>"+
-  '<div class="panel"><h2>All-time snapshot</h2><div class="stats"><div class="stat"><strong>'+data.workouts.length+'</strong><span>SESSIONS</span></div><div class="stat"><strong>'+Math.round(data.workouts.reduce((s,w)=>s+calculateWorkoutVolume(w),0)).toLocaleString()+'</strong><span>KG VOLUME</span></div><div class="stat"><strong>'+getWeeklySummary(data.workouts).sessions+'</strong><span>THIS WEEK</span></div></div><p class="muted progress-footnote">Body-weight history is not used to infer strength or training progress.</p></div></aside></div>';
+  '<div class="panel"><h2>All-time snapshot</h2><div class="stats"><div class="stat"><strong>'+data.workouts.length+'</strong><span>SESSIONS</span></div><div class="stat"><strong>'+Math.round(data.workouts.reduce((s,w)=>s+calculateWorkoutVolume(w),0)).toLocaleString()+'</strong><span>KG VOLUME</span></div><div class="stat"><strong>'+getWeeklySummary(data.workouts).sessions+'</strong><span>THIS WEEK</span></div></div><p class="muted progress-footnote">Body-weight history is not used to infer strength or training progress.</p></div></aside></div>'+renderBodyweightPanel();
 }
 function renderHistory() {
   const items = data.workouts.map((workout) => `
@@ -430,6 +456,16 @@ document.addEventListener("click", (event) => {
       notice = "Editing cancelled. Your saved workout was not changed.";
       noticeIsError = false;
       render();
+    } else if (action === "delete-bodyweight") {
+      const index = Number(actionButton.dataset.index);
+      if (!Number.isInteger(index) || index < 0 || index >= data.bodyweightEntries.length) return;
+      if (confirm("Delete this body-weight entry? This cannot be undone unless you have a backup.")) {
+        const bodyweightEntries = data.bodyweightEntries.filter((_, entryIndex) => entryIndex !== index);
+        const nextData = { ...data, bodyweightEntries };
+        const saved = store.save(nextData);
+        if (saved.ok) { data = nextData; render(); }
+        else setNotice(saved.error, true);
+      }
     } else if (action === "delete-workout") {
       if (confirm("Delete this workout? This cannot be undone unless you have a backup.")) {
         const nextData = { ...data, workouts: data.workouts.filter((workout) => workout.id !== actionButton.dataset.id) };
@@ -502,6 +538,31 @@ document.addEventListener("input", (event) => {
 document.addEventListener("change", (event) => { if(event.target.id==="progress-exercise"){progressExercise=event.target.value;render();} });
 
 document.addEventListener("submit", (event) => {
+  if (event.target.id === "bodyweight-form") {
+    event.preventDefault();
+    const dateValue = $("#bodyweight-date").value;
+    const kilograms = Number($("#bodyweight-kg").value);
+    const [year, month, day] = dateValue.split("-").map(Number);
+    const recordedAt = new Date(year, month - 1, day, 12, 0, 0, 0).getTime();
+    const date = new Date(recordedAt);
+    if (!dateValue || !Number.isFinite(recordedAt) || date.getFullYear() !== year ||
+        date.getMonth() !== month - 1 || date.getDate() !== day ||
+        !Number.isFinite(kilograms) || kilograms <= 0 || kilograms > 500) {
+      const notice = $("#bodyweight-notice");
+      if (notice) notice.textContent = "Enter a valid date and a positive weight in kilograms.";
+      return;
+    }
+    const nextData = { ...data, bodyweightEntries: [...data.bodyweightEntries, { recordedAt, kilograms }] };
+    const saved = store.save(nextData);
+    if (!saved.ok) {
+      const notice = $("#bodyweight-notice");
+      if (notice) notice.textContent = "Could not save: " + saved.error;
+      return;
+    }
+    data = nextData;
+    render();
+    return;
+  }
   if (event.target.id !== "add-exercise-form") return;
   event.preventDefault();
   const nameInput = $("#new-exercise-name");
