@@ -1,6 +1,6 @@
 # Phase 7 — Controlled cutover plan
 
-**Status:** Root-path release candidate prepared on `rebuild/phase-5-compatibility`. Automated verification passed in GitHub Actions run #127. Production deployment, merge, and cutover have not occurred.
+**Status:** Root-path release candidate prepared on `rebuild/phase-5-compatibility`. Automated verification passed in GitHub Actions run #147. Production deployment, merge, and cutover have not occurred.
 
 ## Current repository state
 
@@ -23,7 +23,7 @@ The root candidate is prepared on the rebuild branch only:
 - The root worker removes only older caches in its own namespace plus the known legacy `liftlog-shell-v1` cache after the new shell has installed. It does not delete preview caches or browser storage.
 - The preview worker remains scoped to `/preview/` and keeps its separate preview cache namespace.
 - Automated browser coverage checks root rendering, root manifest paths, legacy root-cache replacement, preservation of legacy v3 storage and migrated v5 workout history, offline relaunch, and preview-worker scope.
-- GitHub Actions run #127 passed the root release checks, root service-worker syntax check, 78 Node tests, and 60 browser tests across Chromium desktop, Chromium mobile emulation, Firefox, and WebKit.
+- GitHub Actions run #147 passed the root release checks, root service-worker syntax check, 78 Node tests, and 60 browser tests across Chromium desktop, Chromium mobile emulation, Firefox, and WebKit.
 
 This is a verified release candidate, not a production cutover.
 
@@ -52,7 +52,7 @@ Therefore:
 2. Verify the restored optional body-weight entry/history UI and its backup/migration compatibility.
 3. Complete Phase 5 physical-device checks and Phase 6 manual QA.
 4. Prepare the root-path release candidate on the rebuild branch without touching `main`. **Complete.**
-5. Run the complete test suite and verify the exact release-candidate code in CI. **Complete — run #127 passed on commit `4b93e5f7143e2d1d114f04ad831dae31916c8424`.**
+5. Run the complete test suite and verify the exact release-candidate code in CI. **Complete — run #147 passed on commit `35315676c9c270c7138faf00637c6efc3cb0dd52`.**
 6. Export a backup from the actual device/browser; verify it parses and contains the expected historical record counts.
 7. Test legacy v3 migration and v5 reload using copies of real-format data in an isolated browser profile.
 8. Rehearse service-worker update, rollback, and forward recovery without deleting either storage key.
