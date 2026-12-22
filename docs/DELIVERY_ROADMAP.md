@@ -15,7 +15,7 @@ This roadmap supersedes the earlier generic delivery-sequence numbering in `REBU
 
 ### Phase 5 — Cross-browser and device compatibility
 
-**Status:** Automated browser matrix and root release-candidate checks passed in GitHub Actions run #121. Physical-device checks remain.
+**Status:** Automated browser matrix and root release-candidate checks passed in GitHub Actions run #127. Physical-device checks remain.
 
 - Run the release E2E suite on Chromium desktop, Chromium mobile emulation, Firefox, and WebKit.
 - Define browser support expectations and document engine-versus-device limitations.
@@ -52,7 +52,7 @@ Evidence: [COMPATIBILITY.md](./COMPATIBILITY.md).
 
 ## Release gates
 
-- A green CI run is required on the release candidate. **Run #121 passed: 78 Node tests and 60 browser tests across four projects.**
+- A green CI run is required on the release candidate. **Run #121 passed: 78 Node tests and 60 browser tests across Chromium desktop, Chromium mobile emulation, Firefox, and WebKit.**
 - Physical Android installation checks must be recorded; browser emulation is insufficient.
 - No known data-loss defect may remain open.
 - Backup and rollback procedures must be tested, not merely documented.
