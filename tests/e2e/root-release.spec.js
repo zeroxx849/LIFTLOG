@@ -29,10 +29,23 @@ test("root release candidate loads the rebuild app and has root-scoped install m
   expect(errors).toEqual([]);
 });
 
-test("root service worker replaces its legacy shell cache and relaunches offline", async ({ page, context }) => {
+test("root service worker replaces its legacy cache without losing migrated history and relaunches offline", async ({ page, context }) => {
   await page.addInitScript(async () => {
     if (!sessionStorage.getItem("liftlog-test-legacy-cache-seeded")) {
       await caches.open("liftlog-shell-v1");
+      localStorage.setItem("liftlog-v3", JSON.stringify({
+        schemaVersion: 3,
+        rest: 60,
+        log: [{
+          id: "legacy-root",
+          t: 1700000000000,
+          type: "Legs",
+          energy: "Average",
+          ex: { Squat: { w: 40, r: [8] } },
+          note: "migration safety fixture"
+        }],
+        bodyweight: []
+      }));
       sessionStorage.setItem("liftlog-test-legacy-cache-seeded", "1");
     }
   });
@@ -48,18 +61,25 @@ test("root service worker replaces its legacy shell cache and relaunches offline
   const state = await page.evaluate(async () => {
     const registration = await navigator.serviceWorker.ready;
     const cacheNames = await caches.keys();
+    const migrated = JSON.parse(localStorage.getItem("liftlog-v5") || "null");
     return {
       scope: new URL(registration.scope).pathname,
       state: registration.active?.state,
       hasNewCache: cacheNames.includes("liftlog-root-shell-v1"),
-      hasLegacyCache: cacheNames.includes("liftlog-shell-v1")
+      hasLegacyCache: cacheNames.includes("liftlog-shell-v1"),
+      hasLegacyStorage: Boolean(localStorage.getItem("liftlog-v3")),
+      migratedWorkoutCount: migrated?.workouts?.length ?? 0,
+      migratedExercise: Object.keys(migrated?.workouts?.[0]?.exercises ?? {})[0] ?? null
     };
   });
   expect(state).toEqual({
     scope: "/",
     state: "activated",
     hasNewCache: true,
-    hasLegacyCache: false
+    hasLegacyCache: false,
+    hasLegacyStorage: true,
+    migratedWorkoutCount: 1,
+    migratedExercise: "Squat"
   });
 
   await context.setOffline(true);
