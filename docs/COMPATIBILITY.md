@@ -1,6 +1,6 @@
 # Phase 5 — Cross-browser and device compatibility
 
-**Status:** Automated browser coverage implemented and locally verified; physical-device installation checks remain open.
+**Status:** Automated browser matrix and GitHub Actions run #92 passed; physical-device installation checks remain open.
 
 ## Browser support target
 
@@ -17,21 +17,21 @@ Playwright's WebKit project is an engine-level compatibility signal, not a subst
 
 ## Automated coverage
 
-The Playwright configuration now runs the release-readiness suite in four projects:
+The Playwright configuration runs the release-readiness suite in four projects:
 
 - Chromium desktop.
 - Chromium mobile emulation (Pixel 7 profile).
 - Firefox desktop.
 - WebKit desktop.
 
-GitHub Actions installs all three browser engines and runs the same suite. The tests cover workout logging, reload persistence, v3/v4 backup restore, history editing, offline shell access, responsive layout, and automated WCAG 2.1 A/AA checks on the primary screens.
+GitHub Actions installs all three browser engines and runs the same suite. The tests cover workout logging, reload persistence, v3/v4 backup restore, history editing, offline shell access, responsive layout, keyboard navigation, visible focus, and automated WCAG 2.1 A/AA checks on the primary screens.
 
-## Local verification snapshot
+## Verification
 
-- Node tests: 78 passed, 0 failed.
-- Playwright: 40 passed, 0 failed across the four projects, including keyboard navigation and focus visibility checks.
-- The initial WebKit launch in the temporary sandbox was blocked by missing host libraries. After installing the required WebKit system dependencies, the full suite passed.
-- These results are from the approved temporary Linux sandbox. GitHub Actions verification of the expanded browser matrix is still pending.
+- Local Node tests: 78 passed, 0 failed.
+- Local Playwright tests: 40 passed, 0 failed across the four projects.
+- GitHub Actions run #92: **success**. Dependency installation, syntax checks, Node tests, browser installation, and cross-browser/mobile-emulation checks all completed successfully.
+- WebKit initially required host system dependencies in the temporary sandbox; after installing them, the full local suite passed.
 
 ## Physical-device checks still required
 
