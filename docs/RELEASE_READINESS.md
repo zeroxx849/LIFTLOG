@@ -54,18 +54,18 @@ See [COMPATIBILITY.md](./COMPATIBILITY.md).
 
 - Playwright now covers Chromium desktop, Chromium Pixel 7 mobile emulation, Firefox desktop, and WebKit desktop.
 - Local verification: 40 browser tests passed across those four projects; 78 Node tests passed.
-- CI has been updated to install Chromium, Firefox, and WebKit. The expanded GitHub Actions run still needs confirmation.
+- GitHub Actions run #99 completed successfully with syntax checks, the Node suite, and the four-project browser matrix. Run #104 adds explicit v5 body-weight backup-restore coverage and is pending.
 - Pixel 7 emulation and WebKit engine tests do not replace physical Android and Apple-device testing.
 
 ## Remaining release checks
 
 - Physical Android installation, standalone display, icon/name, restart, offline relaunch, and file-picker backup/restore checks.
-- Review any failures from the expanded GitHub Actions browser matrix.
+- Review any failures from the expanded GitHub Actions browser matrix; run #99 passed.
 - Final accessibility and usability review.
 - Confirm the production hosting path and root-level manifest/service-worker strategy.
 - Prepare and rehearse backup, migration, and rollback before any cutover.
 - Browser storage remains device/browser-local; there is no account or cloud sync.
 - Unfinished drafts remain local-only and are not included in completed-history JSON backups.
-- Optional body-weight history remains supported in the data model and backups; its entry/history UI has now been restored on the Progress screen. The dedicated browser flow is being verified in Phase 6.
+- Optional body-weight history remains supported in the data model and backups; its entry/history UI has been restored on Progress. Entry, reload persistence, and deletion passed in run #99; a dedicated v5 backup-restore ordering test is in run #104.
 - The root legacy app, its manifest, and its service worker remain unchanged.
 - No production deployment, branch merge, or root-app cutover is authorised by this phase.
