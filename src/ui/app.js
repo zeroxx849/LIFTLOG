@@ -223,7 +223,7 @@ function renderBodyweightPanel() {
       <p class="muted">A private record you control. No targets, ratings, or weight-change prompts.</p>
       <form id="bodyweight-form" class="bodyweight-form">
         <div><label class="field-label" for="bodyweight-date">DATE</label><input class="input" id="bodyweight-date" name="date" type="date" value="${localDateInputValue()}" required></div>
-        <div><label class="field-label" for="bodyweight-kg">WEIGHT (KG)</label><input class="input" id="bodyweight-kg" name="kilograms" type="number" min="1" max="500" step="0.1" inputmode="decimal" placeholder="e.g. 60.0" required></div>
+        <div><label class="field-label" for="bodyweight-kg">WEIGHT (KG)</label><input class="input" id="bodyweight-kg" name="kilograms" type="number" min="0.1" step="0.1" inputmode="decimal" placeholder="e.g. 60.0" required></div>
         <button class="button button-primary" type="submit">Save entry</button>
       </form>
       <div class="bodyweight-history"><h3>Saved entries</h3>${rows || '<div class="empty">No body-weight entries saved. This log is entirely optional.</div>'}</div>
@@ -547,7 +547,7 @@ document.addEventListener("submit", (event) => {
     const date = new Date(recordedAt);
     if (!dateValue || !Number.isFinite(recordedAt) || date.getFullYear() !== year ||
         date.getMonth() !== month - 1 || date.getDate() !== day ||
-        !Number.isFinite(kilograms) || kilograms <= 0 || kilograms > 500) {
+        !Number.isFinite(kilograms) || kilograms <= 0) {
       const notice = $("#bodyweight-notice");
       if (notice) notice.textContent = "Enter a valid date and a positive weight in kilograms.";
       return;
