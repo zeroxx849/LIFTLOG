@@ -50,7 +50,7 @@ Do not copy the preview worker or manifest unchanged to the root.
 ## Required release sequence
 
 1. Confirm the hosting provider, production domain, repository connection, and deployment target.
-2. Resolve the optional body-weight UI parity gap or record explicit acceptance of its removal/deferment.
+2. Verify the restored optional body-weight entry/history UI and its backup/migration compatibility.
 3. Complete Phase 5 physical-device checks and Phase 6 manual QA.
 4. Prepare the root-path release candidate on the rebuild branch without touching `main`.
 5. Run the complete test suite and verify the exact release commit in CI.
@@ -66,7 +66,7 @@ Do not copy the preview worker or manifest unchanged to the root.
 - Physical Android installation and file-picker checks are not complete.
 - Expanded GitHub Actions run has not yet been confirmed.
 - Manual screen-reader/device QA is outstanding.
-- Optional body-weight logging UI is absent from the rebuild; user/product acceptance or implementation is required.
+- Restored optional body-weight logging UI requires its dedicated automated test to pass before the parity gate is closed.
 - Rollback to the legacy UI is not a full data-compatible rollback for workouts recorded after v5 cutover.
 
 ## Safety boundary
