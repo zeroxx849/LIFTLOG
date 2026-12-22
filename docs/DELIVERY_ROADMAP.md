@@ -27,8 +27,9 @@ Evidence: [COMPATIBILITY.md](./COMPATIBILITY.md).
 ### Phase 6 — Final quality assurance and release hardening
 
 - Review all Phase 5 findings and fix confirmed defects.
-- Restore the optional body-weight entry and history UI, preserving the existing migrated records and backup format.
+- Restore and verify the optional body-weight entry and history UI, preserving migrated records and the existing backup format.
 - Perform final accessibility and usability review across Workout, Progress, History, and the restored body-weight view.
+- Verify body-weight entry, persistence, deletion, migration, and backup/restore in automated browser coverage.
 - Verify responsive layouts and keyboard/screen-reader interaction.
 - Re-test migration, backup/restore, local drafts, timer, editing, and offline recovery.
 - Confirm service-worker cache/version update behaviour and production hosting requirements.
