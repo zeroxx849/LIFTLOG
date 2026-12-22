@@ -31,7 +31,10 @@ test("root release candidate loads the rebuild app and has root-scoped install m
 
 test("root service worker replaces its legacy shell cache and relaunches offline", async ({ page, context }) => {
   await page.addInitScript(async () => {
-    await caches.open("liftlog-shell-v1");
+    if (!sessionStorage.getItem("liftlog-test-legacy-cache-seeded")) {
+      await caches.open("liftlog-shell-v1");
+      sessionStorage.setItem("liftlog-test-legacy-cache-seeded", "1");
+    }
   });
   await page.goto("/");
   await page.waitForFunction(async () => {
