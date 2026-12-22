@@ -29,24 +29,36 @@ test("root release candidate loads the rebuild app and has root-scoped install m
   expect(errors).toEqual([]);
 });
 
-test("root service worker is root-scoped and the root app relaunches offline", async ({ page, context }) => {
+test("root service worker replaces its legacy shell cache and relaunches offline", async ({ page, context }) => {
+  await page.addInitScript(async () => {
+    await caches.open("liftlog-shell-v1");
+  });
   await page.goto("/");
-  await page.waitForFunction(() => "serviceWorker" in navigator);
   await page.waitForFunction(async () => {
+    if (!("serviceWorker" in navigator)) return false;
     const registration = await navigator.serviceWorker.ready;
     return Boolean(registration.active);
   });
   await page.reload();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
 
-  const registration = await page.evaluate(async () => {
-    const active = await navigator.serviceWorker.ready;
-    return { scope: new URL(active.scope).pathname, state: active.active?.state };
+  const state = await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    const cacheNames = await caches.keys();
+    return {
+      scope: new URL(registration.scope).pathname,
+      state: registration.active?.state,
+      hasNewCache: cacheNames.includes("liftlog-root-shell-v1"),
+      hasLegacyCache: cacheNames.includes("liftlog-shell-v1")
+    };
   });
-  expect(registration.scope).toBe("/");
-  expect(registration.state).toBe("activated");
+  expect(state).toEqual({
+    scope: "/",
+    state: "activated",
+    hasNewCache: true,
+    hasLegacyCache: false
+  });
 
-  await page.waitForFunction(async () => (await caches.keys()).includes("liftlog-root-shell-v1"));
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole("heading", { name: /Workout/ })).toBeVisible();
@@ -56,7 +68,14 @@ test("root service worker is root-scoped and the root app relaunches offline", a
 
 test("preview service worker keeps its narrower scope alongside the root candidate", async ({ page }) => {
   await page.goto("/preview/");
-  await page.waitForFunction(() => Boolean(navigator.serviceWorker?.controller));
-  const scope = await page.evaluate(async () => new URL((await navigator.serviceWorker.ready).scope).pathname);
+  await page.waitForFunction(async () => {
+    const registration = await navigator.serviceWorker.getRegistration("/preview/");
+    return Boolean(registration?.active &&
+      navigator.serviceWorker.controller?.scriptURL.endsWith("/preview/service-worker.js"));
+  });
+  const scope = await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration("/preview/");
+    return new URL(registration.scope).pathname;
+  });
   expect(scope).toBe("/preview/");
 });
