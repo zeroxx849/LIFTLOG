@@ -1,6 +1,6 @@
 # Phase 7 — Controlled cutover plan
 
-**Status:** Root-path release candidate prepared on `rebuild/phase-5-compatibility`. Automated verification passed in GitHub Actions run #121. Production deployment, merge, and cutover have not occurred.
+**Status:** Root-path release candidate prepared on `rebuild/phase-5-compatibility`. Automated verification passed in GitHub Actions run #127. Production deployment, merge, and cutover have not occurred.
 
 ## Current repository state
 
