@@ -43,7 +43,7 @@ The suite covers mobile layout, exercise guidance, warm-up insertion, completed 
 
 ## Verification snapshot
 
-- GitHub Actions run #121 passed on release-candidate code/test commit `a05c58d03943f843d7fb301141f13fcbc07ae624`.
+- GitHub Actions run #127 passed on release-candidate code/test commit `4b93e5f7143e2d1d114f04ad831dae31916c8424`.
 - Node suite: 78 passed, 0 failed.
 - Browser suite: 60 passed across Chromium desktop, Chromium mobile emulation, Firefox desktop, and WebKit desktop.
 - Root service-worker syntax check passed.
