@@ -1,6 +1,6 @@
 # Phase 4 — Reliability and release readiness
 
-**Status:** Core reliability work is implemented on the rebuild branch. A root-path release candidate is prepared separately on that branch; production cutover remains blocked pending automated verification, physical-device QA, and explicit approval.
+**Status:** Core reliability work and root-path release-candidate preparation are implemented on the rebuild branch. Automated verification passed; production cutover remains blocked pending physical-device QA, manual accessibility review, hosting confirmation, and explicit approval.
 
 ## Data integrity and recovery
 
@@ -30,7 +30,7 @@
 - The rebuild preview has its own `preview/manifest.webmanifest` and `preview/service-worker.js`, scoped to `/preview/`.
 - The preview shell and ES-module dependencies are precached. Navigation is network-first with an offline cached-shell fallback; same-origin assets use cache-first behaviour.
 - Preview cache names are versioned and activation removes only older LIFTLOG preview caches.
-- A separate root-path release candidate is now prepared on the rebuild branch. Its root manifest, app paths, and root-scoped service worker are distinct from the preview configuration.
+- A separate root-path release candidate is prepared on the rebuild branch. Its root manifest, app paths, and root-scoped service worker are distinct from the preview configuration.
 - The root worker uses a separate cache namespace and removes the known legacy root shell cache only after its new shell has installed. It does not remove preview caches or local workout data.
 - Automated root-path tests cover the app shell, manifest paths, legacy cache replacement, offline relaunch, and the narrower preview worker scope.
 - The production branch `main` remains unchanged. The root candidate has not been merged or deployed.
@@ -43,11 +43,12 @@ The suite covers mobile layout, exercise guidance, warm-up insertion, completed 
 
 ## Verification snapshot
 
-- Node suite: 78 tests passed in the latest verified run.
-- GitHub Actions run #99 completed successfully with syntax validation, Node tests, and the Chromium desktop, Chromium mobile-emulation, Firefox, and WebKit browser matrix.
-- GitHub Actions run #104 passed the added v5 body-weight backup-restore ordering test.
-- The body-weight browser coverage includes entry, reload persistence, deletion, and v5 backup-restore ordering.
-- Root release-candidate CI, including root worker syntax and the new root/preview scope tests, is in progress; results will be recorded after completion.
+- GitHub Actions run #121 passed on release-candidate code/test commit `a05c58d03943f843d7fb301141f13fcbc07ae624`.
+- Node suite: 78 passed, 0 failed.
+- Browser suite: 60 passed across Chromium desktop, Chromium mobile emulation, Firefox desktop, and WebKit desktop.
+- Root service-worker syntax check passed.
+- Earlier GitHub Actions run #99 passed the four-project browser matrix; run #104 passed the added v5 body-weight backup-restore ordering test.
+- Body-weight browser coverage includes entry, reload persistence, deletion, and v5 backup-restore ordering.
 - Pixel 7 emulation and WebKit engine tests do not replace physical Android and Apple-device testing.
 
 ## Remaining manual QA and release gates
