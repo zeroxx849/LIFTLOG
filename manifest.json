@@ -1,14 +1,14 @@
 {
   "id": "./",
-  "name": "LIFTLOG — Training Tracker",
+  "name": "LIFTLOG — Personal Training Tracker",
   "short_name": "LIFTLOG",
-  "description": "A simple personal workout and progress tracker.",
+  "description": "A private, offline-capable workout and progress tracker.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0c0f15",
-  "theme_color": "#0c0f15",
+  "background_color": "#10131b",
+  "theme_color": "#10131b",
   "icons": [
     {
       "src": "./icons/icon.svg",
