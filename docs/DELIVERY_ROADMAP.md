@@ -15,7 +15,7 @@ This roadmap supersedes the earlier generic delivery-sequence numbering in `REBU
 
 ### Phase 5 — Cross-browser and device compatibility
 
-**Status:** Automated coverage implemented; physical-device checks and CI confirmation remain.
+**Status:** Automated coverage and GitHub Actions run #92 passed; physical-device checks remain.
 
 - Run the release E2E suite on Chromium desktop, Chromium mobile emulation, Firefox, and WebKit.
 - Define browser support expectations and document engine-versus-device limitations.
@@ -27,7 +27,8 @@ Evidence: [COMPATIBILITY.md](./COMPATIBILITY.md).
 ### Phase 6 — Final quality assurance and release hardening
 
 - Review all Phase 5 findings and fix confirmed defects.
-- Perform final accessibility and usability review across Workout, Progress, and History.
+- Restore the optional body-weight entry and history UI, preserving the existing migrated records and backup format.
+- Perform final accessibility and usability review across Workout, Progress, History, and the restored body-weight view.
 - Verify responsive layouts and keyboard/screen-reader interaction.
 - Re-test migration, backup/restore, local drafts, timer, editing, and offline recovery.
 - Confirm service-worker cache/version update behaviour and production hosting requirements.
