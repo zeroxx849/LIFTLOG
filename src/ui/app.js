@@ -8,7 +8,7 @@ import {
   createRestTimer, startRestTimer, pauseRestTimer, addRestTime, getRestTimeRemaining
 } from "../features/workouts/rest-timer.js";
 import { getWeeklySummary, calculateWorkoutVolume, comparePeriods, getMonthlySummaries, getVolumeTrend, getExerciseNames, getExerciseHistory, getExerciseBest, getExercisePersonalRecords, getMuscleGroupSummary, getStrengthTrend } from "../domain/training-metrics.js";
-import { WORKOUT_PLAN, RECOVERY_DAYS, createPlannedExercises } from "../features/workouts/program.js";
+import { WORKOUT_PLAN, RECOVERY_DAYS, LIGHT_ACTIVITY_DAYS, createPlannedExercises } from "../features/workouts/program.js";
 import { getExerciseGuidance } from "../features/workouts/exercise-guidance.js";
 import { EXERCISE_SUBSTITUTIONS } from "../features/workouts/exercise-substitutions.js";
 
@@ -161,7 +161,7 @@ function renderWorkout() {
         <div class="panel">
           <h2>Session</h2>
           <div class="segmented">${editingWorkoutId ? '<span class="muted">Saved workout type locked while editing</span>' : Object.keys(WORKOUT_PLAN).map((type) => `<button type="button" data-action="session-type" data-value="${type}" aria-pressed="${session.type === type}">${type}</button>`).join("")}</div>
-          <div class="weekly-plan" aria-label="Weekly training schedule">${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((day) => { const entry = Object.entries(WORKOUT_PLAN).find(([, plan]) => plan.day === day); const selected = entry?.[0] === session.type; return `<div class="plan-day ${entry ? "training" : "recovery"} ${selected ? "selected" : ""}" ${selected ? 'aria-current="true"' : ""}><span class="plan-day-name">${day.slice(0, 3)}</span><strong>${entry ? entry[0] : "Recovery"}</strong><span class="plan-day-status">${selected ? "Selected" : entry ? "Training" : "Rest day"}</span></div>`; }).join("")}</div>
+          <div class="weekly-plan" aria-label="Weekly training schedule">${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((day) => { const entry = Object.entries(WORKOUT_PLAN).find(([, plan]) => plan.day === day); const light = LIGHT_ACTIVITY_DAYS.includes(day); const selected = entry?.[0] === session.type; return `<div class="plan-day ${entry ? "training" : light ? "light-activity" : "recovery"} ${selected ? "selected" : ""}" ${selected ? 'aria-current="true"' : ""}><span class="plan-day-name">${day.slice(0, 3)}</span><strong>${entry ? entry[0] : light ? "Light activity" : "Recovery"}</strong><span class="plan-day-status">${selected ? "Selected" : entry ? "Training" : light ? "Optional" : "Rest day"}</span></div>`; }).join("")}</div>
           <p class="exercise-hint schedule-note">${editingWorkoutId ? "Editing historical workout" : "Selected session: " + (WORKOUT_PLAN[session.type]?.day ?? "Custom session") + " · " + session.type}</p>
           <label class="field-label">ENERGY TODAY</label>
           <div class="segmented">${["Good", "Average", "Low"].map((energy) => `<button type="button" data-action="session-energy" data-value="${energy}" aria-pressed="${session.energy === energy}">${energy}</button>`).join("")}</div>
