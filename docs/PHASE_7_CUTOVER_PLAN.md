@@ -64,9 +64,9 @@ Do not copy the preview worker or manifest unchanged to the root.
 
 - Hosting provider and production deployment target are not identified.
 - Physical Android installation and file-picker checks are not complete.
-- Expanded GitHub Actions run #99 passed. The additional v5 body-weight backup-restore browser test is pending in run #104.
+- Expanded GitHub Actions run #99 passed. The additional v5 body-weight backup-restore browser test passed in run #104.
 - Manual screen-reader/device QA is outstanding.
-- Restored optional body-weight logging UI entry, reload persistence, and deletion are covered by the passing run #99; backup-restore ordering is covered by the pending run #104.
+- Restored optional body-weight logging UI entry, reload persistence, and deletion are covered by the passing run #99; backup-restore ordering passed in run #104.
 - Rollback to the legacy UI is not a full data-compatible rollback for workouts recorded after v5 cutover.
 
 ## Safety boundary
