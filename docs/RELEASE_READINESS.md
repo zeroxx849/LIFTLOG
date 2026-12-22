@@ -37,7 +37,7 @@
 
 ## Automated browser checks
 
-Playwright and axe-core are development dependencies. CI runs syntax checks, the Node domain/storage suite, and browser tests through `npm run test:e2e`.
+Playwright and axe-core are development dependencies. The repository's local development/test tooling requires Node.js 22.12 or newer; CI uses Node 22. This does not change the app's static-browser runtime requirement. CI runs syntax checks, the Node domain/storage suite, and browser tests through `npm run test:e2e`.
 
 The suite covers mobile layout, exercise guidance, warm-up insertion, completed workout persistence, v3/v4 backup restore, history editing/cancellation, preview and root service-worker scope, offline shell access, responsive layout, keyboard navigation, visible focus, automated WCAG 2.1 A/AA scans of the Workout, Progress, and History screens, and optional body-weight entry/history and backup restore.
 
