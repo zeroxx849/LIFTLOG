@@ -13,10 +13,10 @@
 
 ## Verification snapshot
 
-- Node suite: 78 passed, 0 failed in GitHub Actions run #127.
+- Node suite: 78 passed, 0 failed in GitHub Actions run #147.
 - GitHub Actions run #99 completed successfully, including syntax validation, Node tests, and the Chromium desktop, Chromium mobile-emulation, Firefox, and WebKit browser matrix.
 - The body-weight browser coverage includes entry, reload persistence, deletion, and v5 backup-restore ordering; the additional backup-restore case passed in run #104.
-- GitHub Actions run #127 passed 60 browser tests across Chromium desktop, Chromium mobile emulation, Firefox desktop, and WebKit desktop.
+- GitHub Actions run #147 passed 60 browser tests across Chromium desktop, Chromium mobile emulation, Firefox desktop, and WebKit desktop.
 - Root release coverage verifies root rendering, manifest paths, legacy root-cache replacement, offline relaunch, and the preview worker's narrower scope.
 - Automated axe scans check WCAG 2.1 A/AA on Workout, Progress, and History in each browser project.
 - Keyboard checks cover current-page announcement, Enter-key navigation, and visible focus on links/selects.
