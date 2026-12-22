@@ -66,6 +66,6 @@ See [COMPATIBILITY.md](./COMPATIBILITY.md).
 - Prepare and rehearse backup, migration, and rollback before any cutover.
 - Browser storage remains device/browser-local; there is no account or cloud sync.
 - Unfinished drafts remain local-only and are not included in completed-history JSON backups.
-- Optional body-weight history remains supported in the data model and backups; its entry/history UI has been restored on Progress. Entry, reload persistence, and deletion passed in run #99; a dedicated v5 backup-restore ordering test is in run #104.
+- Optional body-weight history remains supported in the data model and backups; its entry/history UI has been restored on Progress. Entry, reload persistence, and deletion passed in run #99; a dedicated v5 backup-restore ordering test passed in run #104.
 - The root legacy app, its manifest, and its service worker remain unchanged.
 - No production deployment, branch merge, or root-app cutover is authorised by this phase.
