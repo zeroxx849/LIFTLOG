@@ -71,7 +71,7 @@ function loadSessionDrafts(workouts) {
   return drafts;
 }
 
-function startSession(type = "Chest + Triceps", { fresh = false } = {}) {
+function startSession(type = "Push", { fresh = false } = {}) {
   if (!fresh && sessionDrafts[type]) { session = sessionDrafts[type]; return; }
   const previousByName = Object.fromEntries(
     Object.keys(data.workouts.reduce((names, workout) => {
