@@ -1,4 +1,4 @@
-const TYPES=new Set(["Push","Pull","Legs","Chest + Triceps","Back + Biceps","Quadriceps + Calves","Shoulders","Hamstrings + Glutes + Core"]),ENERGIES=new Set(["Good","Average","Low"]),SET_TYPES=new Set(["working","warmup","drop","failure"]);
+const TYPES=new Set(["Push","Pull","Legs","Upper","Lower","Chest + Triceps","Back + Biceps","Quadriceps + Calves","Shoulders","Hamstrings + Glutes + Core"]),ENERGIES=new Set(["Good","Average","Low"]),SET_TYPES=new Set(["working","warmup","drop","failure"]);
 function copy(s){return{...s,exercises:s.exercises.map(e=>({...e,sets:e.sets.map(x=>({...x}))}))};}
 function indexOf(s,name){const i=s.exercises.findIndex(e=>e.name===name);if(i<0)throw new Error("Exercise not found: "+name);return i;}
 export function createWorkoutSession({id="session-"+Date.now(),performedAt=Date.now(),type="Push",energy="Average",notes="",exercises=[]}={}){
