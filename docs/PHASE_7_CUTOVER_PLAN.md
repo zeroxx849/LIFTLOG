@@ -1,15 +1,15 @@
 # Phase 7 — Controlled cutover plan
 
-**Status:** Root-path release candidate prepared on `rebuild/phase-5-compatibility`. Automated verification is running. No production deployment, merge, or cutover has occurred.
+**Status:** Root-path release candidate prepared on `rebuild/phase-5-compatibility`. Automated verification passed in GitHub Actions run #121. Production deployment, merge, and cutover have not occurred.
 
 ## Current repository state
 
 - Stable production reference: `main`, currently at `982a0454612fc32727fb4af72f462024881a69b9`.
 - Rebuild and release-candidate work: `rebuild/phase-5-compatibility`.
-- The rebuild branch is 93 commits ahead of `main` and 0 commits behind at the last full-history comparison.
+- The latest full-history comparison showed the rebuild branch 125 commits ahead of `main` and 0 commits behind.
 - `main` remains unchanged.
 - Production entry points on `main`: `index.html`, `manifest.json`, and `service-worker.js`.
-- The rebuild branch now contains a separate root-path release candidate in those three files. The `/preview/` app remains available for comparison and testing.
+- The rebuild branch contains a separate root-path release candidate in those three files. The `/preview/` app remains available for comparison and testing.
 - No root hosting configuration such as `vercel.json`, `.vercel/project.json`, or `netlify.toml` is present in the repository.
 - The connected Vercel team currently reports no Git-linked projects. The approved Vercel desktop sandbox is only a test environment, not a production deployment target.
 
@@ -22,9 +22,10 @@ The root candidate is prepared on the rebuild branch only:
 - `service-worker.js` has its own `liftlog-root-shell-v1` cache namespace and precaches the root app shell and module dependencies.
 - The root worker removes only older caches in its own namespace plus the known legacy `liftlog-shell-v1` cache after the new shell has installed. It does not delete preview caches or browser storage.
 - The preview worker remains scoped to `/preview/` and keeps its separate preview cache namespace.
-- Automated browser coverage now checks root rendering, root manifest paths, legacy root-cache replacement, offline relaunch, and preview-worker scope.
+- Automated browser coverage checks root rendering, root manifest paths, legacy root-cache replacement, offline relaunch, and preview-worker scope.
+- GitHub Actions run #121 passed the root release checks, root service-worker syntax check, 78 Node tests, and 60 browser tests across Chromium desktop, Chromium mobile emulation, Firefox, and WebKit.
 
-This is a release candidate, not a production cutover. Root-path browser tests and the updated root-worker syntax check must pass in CI before it is considered technically verified.
+This is a verified release candidate, not a production cutover.
 
 ## Storage and migration behaviour
 
@@ -50,8 +51,8 @@ Therefore:
 1. Confirm the hosting provider, production domain, repository connection, and deployment target.
 2. Verify the restored optional body-weight entry/history UI and its backup/migration compatibility.
 3. Complete Phase 5 physical-device checks and Phase 6 manual QA.
-4. Prepare the root-path release candidate on the rebuild branch without touching `main`. **Prepared.**
-5. Run the complete test suite and verify the exact release commit in CI. **Automated verification in progress.**
+4. Prepare the root-path release candidate on the rebuild branch without touching `main`. **Complete.**
+5. Run the complete test suite and verify the exact release-candidate code in CI. **Complete — run #121 passed on commit `a05c58d03943f843d7fb301141f13fcbc07ae624`.**
 6. Export a backup from the actual device/browser; verify it parses and contains the expected historical record counts.
 7. Test legacy v3 migration and v5 reload using copies of real-format data in an isolated browser profile.
 8. Rehearse service-worker update, rollback, and forward recovery without deleting either storage key.
@@ -63,10 +64,9 @@ Therefore:
 - Hosting provider and production deployment target are not identified.
 - Physical Android installation and file-picker checks are not complete.
 - Manual screen-reader/device QA is outstanding.
-- Root release-candidate CI verification is in progress.
-- The actual-device backup, isolated migration rehearsal, and rollback rehearsal remain release gates.
+- Actual-device backup verification, isolated migration rehearsal, and rollback rehearsal remain release gates.
 - Rollback to the legacy UI is not a full data-compatible rollback for workouts recorded after v5 cutover.
 
 ## Safety boundary
 
-This document is a plan and release-candidate record only. It does not authorise merging, deployment, destructive storage changes, or modification of `main`. Those actions require explicit approval after the release candidate and its risks are presented.
+This document is a release-candidate record only. It does not authorise merging, deployment, destructive storage changes, or modification of `main`. Those actions require explicit approval after the release candidate and its risks are presented.
