@@ -14,11 +14,11 @@
 
 - Node suite: 78 passed, 0 failed in the latest verified run.
 - GitHub Actions run #99 completed successfully, including syntax validation, the Node suite, and the Chromium desktop, Chromium mobile-emulation, Firefox, and WebKit browser matrix.
-- The body-weight browser coverage now includes entry, reload persistence, deletion, and v5 backup-restore ordering; the additional backup-restore case is awaiting its next CI run.
+- The body-weight browser coverage now includes entry, reload persistence, deletion, and v5 backup-restore ordering; the additional backup-restore case passed in CI run #104.
 - Automated axe scans: WCAG 2.1 A/AA checks on Workout, Progress, and History in each browser project.
 - Keyboard checks: current-page announcement, Enter-key navigation, and visible focus on links/selects.
 - Offline shell reload, v3/v4 restore, editing, persistence, and responsive checks remain green.
-- A dedicated Playwright flow covers body-weight entry, persistence after reload, and deletion without changing workout history. A second case now verifies v5 backup restoration and newest-first display.
+- A dedicated Playwright flow covers body-weight entry, persistence after reload, and deletion without changing workout history. A second case verifies v5 backup restoration and newest-first display; it passed in run #104.
 - `git diff --check` was clean in the earlier local verification snapshot.
 
 ## Remaining manual QA
