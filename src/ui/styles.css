@@ -15,3 +15,6 @@
 @media(max-width:420px){.exercise-substitute{align-items:stretch;flex-direction:column}.exercise-substitute .button{width:100%}}
 
 .exercise-set-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.exercise-set-actions .add-set{flex:1 1 130px;text-align:center}
+
+.bodyweight-panel{margin-top:16px}.bodyweight-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:12px}.bodyweight-form .field-label{margin-top:0}.bodyweight-history{margin-top:18px}.bodyweight-history h3{margin-bottom:7px;font-size:13px}.bodyweight-entry{display:flex;align-items:center;justify-content:space-between;gap:12px}.bodyweight-entry>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bodyweight-value{color:var(--text);font:600 13px 'DM Mono',monospace}
+@media(max-width:560px){.bodyweight-form{grid-template-columns:1fr 1fr}.bodyweight-form button{grid-column:1/-1;width:100%}}
