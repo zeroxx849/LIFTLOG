@@ -1,5 +1,5 @@
 /** Upgrade recoverable v4 records to the canonical v5 per-set format. */
-const WORKOUT_TYPES = new Set(["Push","Pull","Legs","Chest + Triceps","Back + Biceps","Quadriceps + Calves","Shoulders","Hamstrings + Glutes + Core"]);
+const WORKOUT_TYPES = new Set(["Push","Pull","Legs","Upper","Lower","Chest + Triceps","Back + Biceps","Quadriceps + Calves","Shoulders","Hamstrings + Glutes + Core"]);
 const ENERGY_LEVELS = new Set(["Good","Average","Low"]);
 
 function uniqueId(candidate, timestamp, index, used, warnings) {
