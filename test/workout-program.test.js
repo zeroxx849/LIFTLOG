@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { WORKOUT_PLAN, RECOVERY_DAYS, createPlannedExercises } from "../src/features/workouts/program.js";
+import { WORKOUT_PLAN, RECOVERY_DAYS, LIGHT_ACTIVITY_DAYS, createPlannedExercises } from "../src/features/workouts/program.js";
 
 test("defines three non-consecutive PPL resistance sessions", () => {
   assert.deepEqual(Object.keys(WORKOUT_PLAN), ["Push", "Pull", "Legs"]);
   assert.deepEqual(Object.values(WORKOUT_PLAN).map((plan) => plan.day), ["Sunday", "Tuesday", "Thursday"]);
-  assert.deepEqual(RECOVERY_DAYS, ["Monday", "Wednesday", "Friday", "Saturday"]);
+  assert.deepEqual(LIGHT_ACTIVITY_DAYS, ["Monday", "Friday"]);
+  assert.deepEqual(RECOVERY_DAYS, ["Wednesday", "Saturday"]);
 });
 
 test("keeps each resistance session focused with conservative sets, targets and rest timers", () => {
