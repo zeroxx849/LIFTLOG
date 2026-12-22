@@ -6,7 +6,7 @@
 
 - Stable production reference: `main`, currently at `982a0454612fc32727fb4af72f462024881a69b9`.
 - Rebuild and release-candidate work: `rebuild/phase-5-compatibility`.
-- The latest full-history comparison showed the rebuild branch 125 commits ahead of `main` and 0 commits behind.
+- The latest full-history comparison showed the rebuild branch 131 commits ahead of `main` and 0 commits behind.
 - `main` remains unchanged.
 - Production entry points on `main`: `index.html`, `manifest.json`, and `service-worker.js`.
 - The rebuild branch contains a separate root-path release candidate in those three files. The `/preview/` app remains available for comparison and testing.
@@ -22,8 +22,8 @@ The root candidate is prepared on the rebuild branch only:
 - `service-worker.js` has its own `liftlog-root-shell-v1` cache namespace and precaches the root app shell and module dependencies.
 - The root worker removes only older caches in its own namespace plus the known legacy `liftlog-shell-v1` cache after the new shell has installed. It does not delete preview caches or browser storage.
 - The preview worker remains scoped to `/preview/` and keeps its separate preview cache namespace.
-- Automated browser coverage checks root rendering, root manifest paths, legacy root-cache replacement, offline relaunch, and preview-worker scope.
-- GitHub Actions run #121 passed the root release checks, root service-worker syntax check, 78 Node tests, and 60 browser tests across Chromium desktop, Chromium mobile emulation, Firefox, and WebKit.
+- Automated browser coverage checks root rendering, root manifest paths, legacy root-cache replacement, preservation of legacy v3 storage and migrated v5 workout history, offline relaunch, and preview-worker scope.
+- GitHub Actions run #127 passed the root release checks, root service-worker syntax check, 78 Node tests, and 60 browser tests across Chromium desktop, Chromium mobile emulation, Firefox, and WebKit.
 
 This is a verified release candidate, not a production cutover.
 
@@ -52,7 +52,7 @@ Therefore:
 2. Verify the restored optional body-weight entry/history UI and its backup/migration compatibility.
 3. Complete Phase 5 physical-device checks and Phase 6 manual QA.
 4. Prepare the root-path release candidate on the rebuild branch without touching `main`. **Complete.**
-5. Run the complete test suite and verify the exact release-candidate code in CI. **Complete — run #121 passed on commit `a05c58d03943f843d7fb301141f13fcbc07ae624`.**
+5. Run the complete test suite and verify the exact release-candidate code in CI. **Complete — run #127 passed on commit `4b93e5f7143e2d1d114f04ad831dae31916c8424`.**
 6. Export a backup from the actual device/browser; verify it parses and contains the expected historical record counts.
 7. Test legacy v3 migration and v5 reload using copies of real-format data in an isolated browser profile.
 8. Rehearse service-worker update, rollback, and forward recovery without deleting either storage key.
