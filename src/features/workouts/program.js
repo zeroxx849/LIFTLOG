@@ -33,7 +33,8 @@ export const WORKOUT_PLAN = Object.freeze({
   }
 });
 
-export const RECOVERY_DAYS = ["Monday", "Wednesday", "Friday", "Saturday"];
+export const LIGHT_ACTIVITY_DAYS = ["Monday", "Friday"];
+export const RECOVERY_DAYS = ["Wednesday", "Saturday"];
 
 export function createPlannedExercises(type, previousByName = {}) {
   const plan = WORKOUT_PLAN[type];
