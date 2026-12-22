@@ -1,6 +1,6 @@
 # Phase 4 — Reliability and release readiness
 
-**Status:** Implemented on the rebuild branch; production cutover remains blocked pending final review.
+**Status:** Core reliability work is implemented on the rebuild branch. A root-path release candidate is prepared separately on that branch; production cutover remains blocked pending automated verification, physical-device QA, and explicit approval.
 
 ## Data integrity and recovery
 
@@ -25,47 +25,41 @@
 - A failed save leaves the existing record unchanged.
 - Editing does not overwrite the current unfinished workout draft.
 
-## Preview PWA and offline behaviour
+## Preview and root PWA behaviour
 
-- The rebuild preview has its own `preview/manifest.webmanifest` and `preview/service-worker.js`.
-- The worker is scoped to `/preview/`; it does not replace the legacy root service worker.
-- The preview shell and ES-module dependencies are precached.
-- Navigation is network-first with an offline cached-shell fallback; same-origin assets use cache-first behaviour.
-- Cache names are versioned and activation removes only older LIFTLOG preview caches.
-- The app shell remains usable offline after the first successful load. Workout data continues to use local browser storage.
-- The root application has not been cut over to the rebuild PWA.
+- The rebuild preview has its own `preview/manifest.webmanifest` and `preview/service-worker.js`, scoped to `/preview/`.
+- The preview shell and ES-module dependencies are precached. Navigation is network-first with an offline cached-shell fallback; same-origin assets use cache-first behaviour.
+- Preview cache names are versioned and activation removes only older LIFTLOG preview caches.
+- A separate root-path release candidate is now prepared on the rebuild branch. Its root manifest, app paths, and root-scoped service worker are distinct from the preview configuration.
+- The root worker uses a separate cache namespace and removes the known legacy root shell cache only after its new shell has installed. It does not remove preview caches or local workout data.
+- Automated root-path tests cover the app shell, manifest paths, legacy cache replacement, offline relaunch, and the narrower preview worker scope.
+- The production branch `main` remains unchanged. The root candidate has not been merged or deployed.
 
 ## Automated browser checks
 
 Playwright and axe-core are development dependencies. CI runs syntax checks, the Node domain/storage suite, and browser tests through `npm run test:e2e`.
 
-The suite covers mobile layout, exercise guidance, warm-up insertion, completed workout persistence, v3/v4 backup restore, history editing/cancellation, service-worker scope, offline shell access, and automated WCAG 2.1 A/AA scans of the Workout, Progress, and History screens.
+The suite covers mobile layout, exercise guidance, warm-up insertion, completed workout persistence, v3/v4 backup restore, history editing/cancellation, preview and root service-worker scope, offline shell access, responsive layout, keyboard navigation, visible focus, automated WCAG 2.1 A/AA scans of the Workout, Progress, and History screens, and optional body-weight entry/history and backup restore.
 
-## Phase 4 verification snapshot
+## Verification snapshot
 
-- Node suite: 78 tests passing.
-- Chromium E2E suite: 8 tests passing, including three primary-screen accessibility scans.
-- Mobile viewport: 390px; desktop browser default viewport also exercised.
-- Offline mode tested after service-worker control is established.
-
-## Phase 5 compatibility update
-
-See [COMPATIBILITY.md](./COMPATIBILITY.md).
-
-- Playwright now covers Chromium desktop, Chromium Pixel 7 mobile emulation, Firefox desktop, and WebKit desktop.
-- Local verification: 40 browser tests passed across those four projects; 78 Node tests passed.
-- GitHub Actions run #99 completed successfully with syntax checks, the Node suite, and the four-project browser matrix. Run #104 adds explicit v5 body-weight backup-restore coverage and is pending.
+- Node suite: 78 tests passed in the latest verified run.
+- GitHub Actions run #99 completed successfully with syntax validation, Node tests, and the Chromium desktop, Chromium mobile-emulation, Firefox, and WebKit browser matrix.
+- GitHub Actions run #104 passed the added v5 body-weight backup-restore ordering test.
+- The body-weight browser coverage includes entry, reload persistence, deletion, and v5 backup-restore ordering.
+- Root release-candidate CI, including root worker syntax and the new root/preview scope tests, is in progress; results will be recorded after completion.
 - Pixel 7 emulation and WebKit engine tests do not replace physical Android and Apple-device testing.
 
-## Remaining release checks
+## Remaining manual QA and release gates
 
-- Physical Android installation, standalone display, icon/name, restart, offline relaunch, and file-picker backup/restore checks.
-- Review any failures from the expanded GitHub Actions browser matrix; run #99 passed.
-- Final accessibility and usability review.
-- Confirm the production hosting path and root-level manifest/service-worker strategy.
-- Prepare and rehearse backup, migration, and rollback before any cutover.
-- Browser storage remains device/browser-local; there is no account or cloud sync.
-- Unfinished drafts remain local-only and are not included in completed-history JSON backups.
-- Optional body-weight history remains supported in the data model and backups; its entry/history UI has been restored on Progress. Entry, reload persistence, and deletion passed in run #99; a dedicated v5 backup-restore ordering test passed in run #104.
-- The root legacy app, its manifest, and its service worker remain unchanged.
-- No production deployment, branch merge, or root-app cutover is authorised by this phase.
+- Real Android install and standalone-mode verification.
+- Actual device checks for offline relaunch, persistence, and file-picker backup/restore.
+- Manual screen-reader walkthrough on at least one supported platform.
+- Confirm the production hosting path and domain; no Git-linked Vercel production project is currently identified.
+- Export and inspect a backup from the actual device/browser.
+- Rehearse v3 migration, service-worker update, rollback, and forward recovery with isolated copies of representative data.
+- Present the exact cutover diff, hosting actions, data implications, and rollback limitations for explicit approval.
+
+Browser storage remains device/browser-local; there is no account or cloud sync. Unfinished drafts remain local-only and are not included in completed-history JSON backups. Optional body-weight history remains user-controlled and is included in v5 data and backups; no targets or weight-change prompts are introduced.
+
+No production deployment, branch merge, destructive storage action, or root-app cutover is authorised by this phase.
